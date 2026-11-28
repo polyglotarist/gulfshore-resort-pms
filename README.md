@@ -39,6 +39,12 @@ cd gulfshore-resort-pms
 ./mvnw compile
 ```
 
+```bash
+cp .env.example .env              # then set POSTGRES_PASSWORD
+docker compose up -d postgres     # start PostgreSQL 16 on port 5434
+./mvnw spring-boot:run            # Flyway creates and seeds the tables; app on :8081
+```
+
 ## Project structure
 
 ```
@@ -64,8 +70,8 @@ src/main/java/com/gulfshore/pms/
 This app is built by following the step-by-step instructions of [LuxStay HMS](https://github.com/polyglotarist/luxstay-hms/tree/main/docs/documentation). Step numbers here match those instructions, and every commit names its step, so the Git history can be replayed to rebuild the app.
 
 - [x] Step 1 – Machine setup
-- [ ] Step 2 – Project skeleton, GitHub, PR templates
-- [ ] Step 3 – PostgreSQL with Docker Compose and Flyway
+- [x] Step 2 – Project skeleton, GitHub, PR templates
+- [x] Step 3 – PostgreSQL with Docker Compose and Flyway
 - [ ] Step 4 – Foundation code
 - [ ] Step 5 – Rooms module
 - [ ] Step 6 – CI with GitHub Actions and 80% coverage gate
