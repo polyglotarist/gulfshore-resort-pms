@@ -74,7 +74,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 3 – PostgreSQL with Docker Compose and Flyway
 - [x] Step 4 – Foundation code
 - [x] Step 5 – Rooms module
-- [ ] Step 6 – CI with GitHub Actions and 80% coverage gate
+- [x] Step 6 – CI with GitHub Actions and 80% coverage gate
 - [ ] Step 7 – JWT security and roles
 - [ ] Step 8 – Logging and production profile
 - [ ] Step 9 – Guests
