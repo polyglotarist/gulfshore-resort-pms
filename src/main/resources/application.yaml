@@ -1,3 +1,7 @@
 spring:
   application:
-    name: pms
+    name: gulfshore-pms
+  config:
+    import: optional:file:.env[.properties]
+  profiles:
+    default: local

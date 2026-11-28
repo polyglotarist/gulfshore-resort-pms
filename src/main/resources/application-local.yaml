@@ -1,0 +1,14 @@
+server:
+  port: ${SERVER_PORT:8081}   # 8080 is often taken by another local app
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5434}/${POSTGRES_DB:gulfshore}
+    username: ${POSTGRES_USER:gulfshore}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
