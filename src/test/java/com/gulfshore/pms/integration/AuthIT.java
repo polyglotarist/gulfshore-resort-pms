@@ -51,4 +51,10 @@ class AuthIT {
         mockMvc.perform(get("/api/v1/rooms").header("Authorization", "Bearer not.a.jwt"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void healthProbes_arePublic() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+    }
 }
