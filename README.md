@@ -45,6 +45,27 @@ docker compose up -d postgres     # start PostgreSQL 16 on port 5434
 ./mvnw spring-boot:run            # Flyway creates and seeds the tables; app on :8081
 ```
 
+## Production profile
+
+`prod` reads every setting from environment variables, writes JSON log lines and turns Swagger off unless `SWAGGER_ENABLED=true`. Dev users are only seeded in `local`.
+
+```bash
+SPRING_PROFILES_ACTIVE=prod DB_HOST=localhost DB_PORT=5434 DB_NAME=gulfshore DB_USERNAME=gulfshore \
+DB_PASSWORD=<your password> APP_JWT_SECRET=$(openssl rand -base64 32) SWAGGER_ENABLED=true \
+./mvnw spring-boot:run
+```
+
+Health probes for a load balancer: `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` (public).
+
+## Logging
+
+Every request gets an `X-Correlation-Id` (reused from the caller or generated), returned in the response and added to every log line.
+
+- `log.info` for business events ("Reservation GS7K2P9Q created")
+- `log.warn` for rejected business rules ("Double booking attempt on room 916")
+- `log.error` only for failures someone must act on
+- Never log passwords, tokens, card numbers or full emails; log ids instead
+
 ## Project structure
 
 ```
@@ -76,7 +97,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 5 – Rooms module
 - [x] Step 6 – CI with GitHub Actions and 80% coverage gate
 - [x] Step 7 – JWT security and roles
-- [ ] Step 8 – Logging and production profile
+- [x] Step 8 – Logging and production profile
 - [ ] Step 9 – Guests
 - [ ] Step 10 – Reservations
 - [ ] Step 11 – Billing
