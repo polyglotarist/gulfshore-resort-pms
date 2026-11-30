@@ -5,6 +5,10 @@ spring:
     import: optional:file:.env[.properties]
   profiles:
     default: local
+  jackson:
+    deserialization:
+      # Jackson 3 rejects JSON that omits a primitive (e.g. "vip"); treat it as the default value instead
+      fail-on-null-for-primitives: false
 
 app:
   jwt:
