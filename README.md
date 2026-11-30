@@ -98,7 +98,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 6 – CI with GitHub Actions and 80% coverage gate
 - [x] Step 7 – JWT security and roles
 - [x] Step 8 – Logging and production profile
-- [ ] Step 9 – Guests
+- [x] Step 9 – Guests
 - [ ] Step 10 – Reservations
 - [ ] Step 11 – Billing
 - [ ] Step 12 – Front desk
