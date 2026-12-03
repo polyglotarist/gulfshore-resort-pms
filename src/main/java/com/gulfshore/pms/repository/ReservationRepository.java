@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
@@ -49,4 +50,19 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Override
     @EntityGraph(attributePaths = {"guest", "room", "room.roomType"})
     Optional<Reservation> findById(Long id);
+
+    /** Arrivals: confirmed stays that have started (late arrivals included) and not yet ended. */
+    @EntityGraph(attributePaths = {"guest", "room", "room.roomType"})
+    List<Reservation> findByStatusAndCheckInLessThanEqualAndCheckOutGreaterThanOrderByRoomNumberAsc(
+            ReservationStatus status, LocalDate checkInOnOrBefore, LocalDate checkOutAfter);
+
+    /** Departures: checked-in stays due out on or before the day (overdue ones included). */
+    @EntityGraph(attributePaths = {"guest", "room", "room.roomType"})
+    List<Reservation> findByStatusAndCheckOutLessThanEqualOrderByRoomNumberAsc(
+            ReservationStatus status, LocalDate checkOutOnOrBefore);
+
+    /** In house: checked-in stays that continue past the day. */
+    @EntityGraph(attributePaths = {"guest", "room", "room.roomType"})
+    List<Reservation> findByStatusAndCheckOutGreaterThanOrderByRoomNumberAsc(
+            ReservationStatus status, LocalDate checkOutAfter);
 }

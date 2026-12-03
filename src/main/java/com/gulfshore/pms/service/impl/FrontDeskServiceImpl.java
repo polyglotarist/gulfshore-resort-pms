@@ -1,6 +1,7 @@
 package com.gulfshore.pms.service.impl;
 
 import com.gulfshore.pms.dto.response.CheckInResponse;
+import com.gulfshore.pms.dto.response.FrontDeskBoardResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.entity.Reservation;
 import com.gulfshore.pms.entity.Room;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -122,6 +124,25 @@ public class FrontDeskServiceImpl implements FrontDeskService {
         log.info("Reservation {} moved from room {} to {}", res.getConfirmationCode(),
                 oldRoom.getNumber(), newRoom.getNumber());
         return reservationMapper.toResponse(res);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FrontDeskBoardResponse board(LocalDate date) {
+        LocalDate day = date != null ? date : LocalDate.now(clock);
+        return new FrontDeskBoardResponse(day,
+                entries(reservationRepository.findByStatusAndCheckInLessThanEqualAndCheckOutGreaterThanOrderByRoomNumberAsc(
+                        ReservationStatus.CONFIRMED, day, day)),
+                entries(reservationRepository.findByStatusAndCheckOutLessThanEqualOrderByRoomNumberAsc(
+                        ReservationStatus.CHECKED_IN, day)),
+                entries(reservationRepository.findByStatusAndCheckOutGreaterThanOrderByRoomNumberAsc(
+                        ReservationStatus.CHECKED_IN, day)));
+    }
+
+    private List<FrontDeskBoardResponse.Entry> entries(List<Reservation> reservations) {
+        return reservations.stream()
+                .map(r -> new FrontDeskBoardResponse.Entry(reservationMapper.toResponse(r), r.getRoom().getStatus()))
+                .toList();
     }
 
     private Reservation find(Long id) {

@@ -1,6 +1,7 @@
 package com.gulfshore.pms.unit;
 
 import com.gulfshore.pms.dto.response.CheckInResponse;
+import com.gulfshore.pms.dto.response.FrontDeskBoardResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.entity.Reservation;
@@ -30,6 +31,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +41,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -79,7 +82,8 @@ class FrontDeskServiceImplTest {
         res.setChildren(0);
         res.setStatus(ReservationStatus.CONFIRMED);
         res.setTotalAmount(new BigDecimal("778.00"));
-        when(reservationRepository.findById(5L)).thenReturn(Optional.of(res));
+        // lenient: the board tests don't look a reservation up by id
+        lenient().when(reservationRepository.findById(5L)).thenReturn(Optional.of(res));
     }
 
     @Test
@@ -246,5 +250,44 @@ class FrontDeskServiceImplTest {
         assertThat(service.changeRoom(5L, 113L).roomNumber()).isEqualTo("113");
         assertThat(room.getStatus()).isEqualTo(RoomStatus.VACANT_CLEAN);
         assertThat(suite.getStatus()).isEqualTo(RoomStatus.VACANT_DIRTY);
+    }
+
+    @Test
+    void board_withoutDate_isTodayAndListsArrivalsDeparturesAndInHouse() {
+        Reservation staying = new Reservation();
+        staying.setId(6L);
+        staying.setGuest(res.getGuest());
+        Room occupied = new Room();
+        occupied.setNumber("204");
+        occupied.setStatus(RoomStatus.OCCUPIED);
+        staying.setRoom(occupied);
+        staying.setStatus(ReservationStatus.CHECKED_IN);
+        when(reservationRepository.findByStatusAndCheckInLessThanEqualAndCheckOutGreaterThanOrderByRoomNumberAsc(
+                ReservationStatus.CONFIRMED, TODAY, TODAY)).thenReturn(List.of(res));
+        when(reservationRepository.findByStatusAndCheckOutLessThanEqualOrderByRoomNumberAsc(
+                ReservationStatus.CHECKED_IN, TODAY)).thenReturn(List.of());
+        when(reservationRepository.findByStatusAndCheckOutGreaterThanOrderByRoomNumberAsc(
+                ReservationStatus.CHECKED_IN, TODAY)).thenReturn(List.of(staying));
+
+        FrontDeskBoardResponse board = service.board(null);
+
+        assertThat(board.date()).isEqualTo(TODAY);
+        assertThat(board.arrivals()).singleElement().satisfies(e -> {
+            assertThat(e.reservation().id()).isEqualTo(5L);
+            assertThat(e.roomStatus()).isEqualTo(RoomStatus.VACANT_CLEAN);
+        });
+        assertThat(board.departures()).isEmpty();
+        assertThat(board.inHouse()).singleElement().satisfies(e -> {
+            assertThat(e.reservation().roomNumber()).isEqualTo("204");
+            assertThat(e.roomStatus()).isEqualTo(RoomStatus.OCCUPIED);
+        });
+    }
+
+    @Test
+    void board_forAGivenDate_usesThatDate() {
+        LocalDate day = TODAY.plusDays(3);
+
+        assertThat(service.board(day).date()).isEqualTo(day);
+        verify(reservationRepository).findByStatusAndCheckOutLessThanEqualOrderByRoomNumberAsc(ReservationStatus.CHECKED_IN, day);
     }
 }

@@ -2,14 +2,20 @@ package com.gulfshore.pms.controller;
 
 import com.gulfshore.pms.dto.request.ChangeRoomRequest;
 import com.gulfshore.pms.dto.response.CheckInResponse;
+import com.gulfshore.pms.dto.response.FrontDeskBoardResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.service.FrontDeskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/v1/front-desk")
@@ -30,6 +36,13 @@ public class FrontDeskController {
     @Operation(summary = "Check a guest out: folio must be fully paid")
     public ReservationResponse checkOut(@PathVariable Long reservationId) {
         return frontDeskService.checkOut(reservationId);
+    }
+
+    @GetMapping("/board")
+    @Operation(summary = "The day's arrivals, departures and in-house guests (default: today)")
+    public FrontDeskBoardResponse board(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return frontDeskService.board(date);
     }
 
     @PatchMapping("/reservations/{reservationId}/room")
