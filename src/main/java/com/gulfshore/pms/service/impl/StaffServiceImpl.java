@@ -113,6 +113,11 @@ public class StaffServiceImpl implements StaffService {
         employee.setDepartment(request.department());
         employee.setPosition(request.position());
         if (request.appUserId() != null) {
+            boolean alreadyMine = employee.getAppUser() != null
+                    && request.appUserId().equals(employee.getAppUser().getId());
+            if (!alreadyMine && employeeRepository.existsByAppUserId(request.appUserId())) {
+                throw new BusinessRuleException("User " + request.appUserId() + " is already linked to another employee");
+            }
             employee.setAppUser(userRepository.findById(request.appUserId())
                     .orElseThrow(() -> new ResourceNotFoundException("User", request.appUserId())));
         }

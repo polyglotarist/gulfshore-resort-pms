@@ -1,7 +1,9 @@
 package com.gulfshore.pms.unit;
 
+import com.gulfshore.pms.dto.request.EmployeeRequest;
 import com.gulfshore.pms.dto.request.ShiftRequest;
 import com.gulfshore.pms.dto.response.ShiftResponse;
+import com.gulfshore.pms.entity.AppUser;
 import com.gulfshore.pms.entity.Employee;
 import com.gulfshore.pms.entity.Shift;
 import com.gulfshore.pms.enums.Department;
@@ -103,5 +105,30 @@ class StaffServiceImplTest {
 
         assertThatThrownBy(() -> service.getMyShifts("guest@gulfshore.test", LocalDate.now(), LocalDate.now()))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void create_linkedToALoginAnotherEmployeeHas_throws() {
+        when(employeeRepository.existsByAppUserId(4L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(
+                new EmployeeRequest("Marisol", "Reyes", Department.HOUSEKEEPING, "Room Attendant", 4L)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("already linked");
+    }
+
+    @Test
+    void update_keepingItsOwnLogin_isAllowed() {
+        AppUser login = new AppUser();
+        login.setId(4L);
+        login.setEmail("housekeeper@gulfshore.test");
+        Employee e = marisol();
+        e.setAppUser(login);
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(e));
+        when(userRepository.findById(4L)).thenReturn(Optional.of(login));
+
+        assertThat(service.update(1L,
+                new EmployeeRequest("Marisol", "Reyes", Department.HOUSEKEEPING, "Head Housekeeper", 4L)).position())
+                .isEqualTo("Head Housekeeper");
     }
 }
