@@ -55,6 +55,7 @@ public class FolioServiceImpl implements FolioService {
     public FolioResponse postCharge(Long folioId, PostChargeRequest request) {
         Folio folio = find(folioId);
         addCharge(folio, request.outlet(), request.description(), request.amount());
+        folioRepository.flush();
         return folioMapper.toResponse(folio);
     }
 
@@ -86,6 +87,7 @@ public class FolioServiceImpl implements FolioService {
         payment.setPaidAt(clock.instant());
         folio.addPayment(payment);
         log.info("Payment {} of {} on folio {}", result.transactionRef(), request.amount(), folioId);
+        folioRepository.flush();
         return folioMapper.toResponse(folio);
     }
 
