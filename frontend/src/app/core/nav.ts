@@ -15,6 +15,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'New booking', icon: 'add_circle', path: '/book', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST'] },
   { label: 'Guests', icon: 'groups', path: '/guests', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'CONCIERGE'] },
   { label: 'Availability', icon: 'event_available', path: '/availability', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'CONCIERGE'] },
+  { label: 'Housekeeping', icon: 'cleaning_services', path: '/housekeeping', roles: ['ADMIN', 'MANAGER', 'HOUSEKEEPER'] },
   { label: 'Rooms', icon: 'meeting_room', path: '/rooms', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'HOUSEKEEPER', 'CONCIERGE'] },
 ];
 

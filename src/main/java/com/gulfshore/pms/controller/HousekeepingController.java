@@ -69,7 +69,7 @@ public class HousekeepingController {
 
     @PatchMapping("/tasks/{id}/inspect")
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
-    @Operation(summary = "Inspect a finished task; the room becomes VACANT_CLEAN")
+    @Operation(summary = "Inspect a finished task; a departure clean or the last open maintenance task puts the room back on sale")
     public TaskResponse inspect(@PathVariable Long id) {
         return housekeepingService.inspect(id);
     }

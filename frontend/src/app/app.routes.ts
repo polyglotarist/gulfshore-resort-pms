@@ -62,6 +62,13 @@ export const routes: Routes = [
         loadComponent: () => import('./reservations/reservation-detail').then((m) => m.ReservationDetail),
       },
       {
+        path: 'housekeeping',
+        title: 'Housekeeping · Gulfshore',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/housekeeping') },
+        loadComponent: () => import('./housekeeping/housekeeping').then((m) => m.Housekeeping),
+      },
+      {
         path: 'rooms',
         title: 'Rooms · Gulfshore',
         canActivate: [roleGuard],

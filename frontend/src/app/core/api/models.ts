@@ -171,3 +171,33 @@ export interface PaymentRequest {
   /** For CARD: a token from the payment gateway (the mock gateway accepts tok_visa and declines tok_decline). */
   cardToken?: string;
 }
+
+export type TaskType = 'DEPARTURE_CLEAN' | 'STAYOVER' | 'TURNDOWN' | 'MAINTENANCE';
+export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH';
+export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'INSPECTED';
+
+export interface Task {
+  id: number;
+  roomId: number;
+  roomNumber: string;
+  type: TaskType;
+  priority: TaskPriority;
+  status: TaskStatus;
+  assignedToId: number | null;
+  assignedToName: string | null;
+  scheduledFor: string;
+  notes: string | null;
+  completedAt: string | null;
+}
+
+export type Department = 'MANAGEMENT' | 'FRONT_OFFICE' | 'HOUSEKEEPING' | 'FOOD_AND_BEVERAGE' | 'SPA' | 'CONCIERGE';
+
+export interface Employee {
+  id: number;
+  firstName: string;
+  lastName: string;
+  department: Department;
+  position: string;
+  email: string | null;
+  active: boolean;
+}
