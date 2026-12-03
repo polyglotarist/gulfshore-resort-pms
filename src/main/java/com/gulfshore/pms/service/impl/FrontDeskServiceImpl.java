@@ -100,6 +100,11 @@ public class FrontDeskServiceImpl implements FrontDeskService {
         if (newRoom.getStatus() == RoomStatus.OUT_OF_ORDER) {
             throw new BusinessRuleException("Room " + newRoom.getNumber() + " is out of order");
         }
+        int party = res.getAdults() + res.getChildren();
+        if (party > newRoom.getRoomType().getMaxOccupancy()) {
+            throw new BusinessRuleException("Room " + newRoom.getNumber() + " sleeps at most "
+                    + newRoom.getRoomType().getMaxOccupancy() + ", but the party is " + party);
+        }
         if (reservationRepository.existsOverlappingExcluding(newRoomId, res.getCheckIn(), res.getCheckOut(),
                 ReservationStatus.ACTIVE, res.getId())) {
             throw new RoomUnavailableException("Room " + newRoom.getNumber() + " is booked for these dates");

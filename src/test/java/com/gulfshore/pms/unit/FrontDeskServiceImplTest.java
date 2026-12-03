@@ -5,6 +5,7 @@ import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.entity.Reservation;
 import com.gulfshore.pms.entity.Room;
+import com.gulfshore.pms.entity.RoomType;
 import com.gulfshore.pms.enums.ChargeOutlet;
 import com.gulfshore.pms.enums.ReservationStatus;
 import com.gulfshore.pms.enums.RoomStatus;
@@ -160,10 +161,7 @@ class FrontDeskServiceImplTest {
     void changeRoom_whenCheckedIn_swapsRoomStatuses() {
         res.setStatus(ReservationStatus.CHECKED_IN);
         room.setStatus(RoomStatus.OCCUPIED);
-        Room suite = new Room();
-        suite.setId(113L);
-        suite.setNumber("113");
-        suite.setStatus(RoomStatus.VACANT_CLEAN);
+        Room suite = room(113L, "113", RoomStatus.VACANT_CLEAN, 3);
         when(roomRepository.findByIdForUpdate(113L)).thenReturn(Optional.of(suite));
         when(reservationRepository.existsOverlappingExcluding(any(), any(), any(), any(), any())).thenReturn(false);
 
@@ -176,10 +174,7 @@ class FrontDeskServiceImplTest {
 
     @Test
     void changeRoom_toBookedRoom_isRejected() {
-        Room other = new Room();
-        other.setId(103L);
-        other.setNumber("103");
-        other.setStatus(RoomStatus.VACANT_CLEAN);
+        Room other = room(103L, "103", RoomStatus.VACANT_CLEAN, 2);
         when(roomRepository.findByIdForUpdate(103L)).thenReturn(Optional.of(other));
         when(reservationRepository.existsOverlappingExcluding(any(), any(), any(), any(), any())).thenReturn(true);
 
@@ -188,14 +183,34 @@ class FrontDeskServiceImplTest {
 
     @Test
     void changeRoom_toOutOfOrderRoom_isRejected() {
-        Room broken = new Room();
-        broken.setId(105L);
-        broken.setNumber("105");
-        broken.setStatus(RoomStatus.OUT_OF_ORDER);
+        Room broken = room(105L, "105", RoomStatus.OUT_OF_ORDER, 2);
         when(roomRepository.findByIdForUpdate(105L)).thenReturn(Optional.of(broken));
 
         assertThatThrownBy(() -> service.changeRoom(5L, 105L))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("out of order");
+    }
+
+    @Test
+    void changeRoom_toRoomTooSmallForTheParty_isRejected() {
+        res.setChildren(1);
+        Room king = room(103L, "103", RoomStatus.VACANT_CLEAN, 2);
+        when(roomRepository.findByIdForUpdate(103L)).thenReturn(Optional.of(king));
+
+        assertThatThrownBy(() -> service.changeRoom(5L, 103L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("sleeps at most 2");
+        assertThat(res.getRoom()).isSameAs(room);
+    }
+
+    private Room room(Long id, String number, RoomStatus status, int maxOccupancy) {
+        RoomType type = new RoomType();
+        type.setMaxOccupancy(maxOccupancy);
+        Room r = new Room();
+        r.setId(id);
+        r.setNumber(number);
+        r.setStatus(status);
+        r.setRoomType(type);
+        return r;
     }
 }
