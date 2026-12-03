@@ -1,8 +1,11 @@
 package com.gulfshore.pms.config;
 
 import com.gulfshore.pms.entity.AppUser;
+import com.gulfshore.pms.entity.Employee;
+import com.gulfshore.pms.enums.Department;
 import com.gulfshore.pms.enums.Role;
 import com.gulfshore.pms.repository.AppUserRepository;
+import com.gulfshore.pms.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -18,6 +21,7 @@ public class DevDataSeeder implements CommandLineRunner {
 
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmployeeRepository employeeRepository;
 
     @Override
     public void run(String... args) {
@@ -32,5 +36,24 @@ public class DevDataSeeder implements CommandLineRunner {
                 log.info("Seeded user {}", email);
             }
         }
+
+        userRepository.findAll().stream()
+                .filter(u -> u.getRole() != Role.GUEST && !employeeRepository.existsByAppUserId(u.getId()))
+                .forEach(u -> {
+                    Employee e = new Employee();
+                    e.setFirstName(u.getRole().name().charAt(0) + u.getRole().name().substring(1).toLowerCase());
+                    e.setLastName("Tester");
+                    e.setDepartment(switch (u.getRole()) {
+                        case HOUSEKEEPER -> Department.HOUSEKEEPING;
+                        case RECEPTIONIST -> Department.FRONT_OFFICE;
+                        case FNB_STAFF -> Department.FOOD_AND_BEVERAGE;
+                        case SPA_STAFF -> Department.SPA;
+                        case CONCIERGE -> Department.CONCIERGE;
+                        default -> Department.MANAGEMENT;
+                    });
+                    e.setPosition(u.getRole().name());
+                    e.setAppUser(u);
+                    employeeRepository.save(e);
+                });
     }
 }
