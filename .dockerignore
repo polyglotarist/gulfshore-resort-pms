@@ -6,3 +6,7 @@ docs/
 *.iml
 .env
 HELP.md
+
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/

@@ -1,9 +1,18 @@
-# ---- build stage: compile and package ----
+# ---- web stage: build the Angular app ----
+FROM node:24-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend ./
+RUN npm run build
+
+# ---- build stage: compile and package (with the Angular app as static files) ----
 FROM maven:3.9-amazoncorretto-21 AS build
 WORKDIR /build
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 COPY src src
+COPY --from=web /web/dist/frontend/browser/ src/main/resources/static/
 RUN mvn -B -q package -DskipTests \
  && cp target/*.jar application.jar \
  && java -Djarmode=tools -jar application.jar extract --layers --launcher --destination extracted
