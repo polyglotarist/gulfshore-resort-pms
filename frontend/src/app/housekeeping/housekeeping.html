@@ -1,0 +1,81 @@
+<div class="heading">
+  <div>
+    <h1 class="page-title">Housekeeping</h1>
+    <p class="page-subtitle">
+      @if (view() === 'mine') { Your open tasks, most urgent first }
+      @else { {{ day() | date: 'EEEE, MMMM d' }}@if (isManager && unassigned()) { · <strong>{{ unassigned() }} unassigned</strong> } }
+    </p>
+  </div>
+  <div class="tools">
+    @if (isHousekeeper) {
+      <mat-button-toggle-group [value]="view()" (change)="setView($event.value)" hideSingleSelectionIndicator aria-label="View">
+        <mat-button-toggle value="mine">My tasks</mat-button-toggle>
+        <mat-button-toggle value="board">Whole day</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+    @if (view() === 'board') {
+      <button mat-icon-button (click)="shift(-1)" aria-label="Previous day"><mat-icon>chevron_left</mat-icon></button>
+      <button mat-stroked-button (click)="goToday()" [disabled]="isToday()">Today</button>
+      <button mat-icon-button (click)="shift(1)" aria-label="Next day"><mat-icon>chevron_right</mat-icon></button>
+    }
+    <button mat-icon-button (click)="load()" aria-label="Refresh"><mat-icon>refresh</mat-icon></button>
+    <button mat-stroked-button (click)="reportProblem()"><mat-icon>build</mat-icon>Report a problem</button>
+  </div>
+</div>
+@if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+
+<ng-template #card let-t>
+  <mat-card appearance="outlined" class="task" [class.high]="t.priority === 'HIGH'" [attr.data-task]="t.id">
+    <div class="top">
+      <span class="room">{{ t.roomNumber }}</span>
+      <span class="type"><mat-icon>{{ typeOf(t).icon }}</mat-icon>{{ typeOf(t).label }}</span>
+      @if (t.priority !== 'NORMAL') { <span class="priority" [class]="t.priority.toLowerCase()">{{ t.priority === 'HIGH' ? 'Urgent' : 'Low' }}</span> }
+    </div>
+    @if (t.notes) { <p class="notes">{{ t.notes }}</p> }
+    <div class="bottom">
+      <span class="who"><mat-icon>person</mat-icon>{{ t.assignedToName ?? 'Unassigned' }}</span>
+      <span class="spacer"></span>
+      @if (isManager && t.status === 'PENDING') {
+        <button mat-button [matMenuTriggerFor]="people" [disabled]="busy() === t.id" class="assign">{{ t.assignedToId ? 'Reassign' : 'Assign' }}</button>
+        <mat-menu #people="matMenu">
+          @for (p of housekeepers(); track p.id) {
+            <button mat-menu-item (click)="assign(t, p)">{{ p.firstName }} {{ p.lastName }}</button>
+          } @empty {
+            <span class="menu-empty">No active housekeepers</span>
+          }
+        </mat-menu>
+      }
+      @switch (t.status) {
+        @case ('PENDING') { <button mat-stroked-button class="start" (click)="start(t)" [disabled]="busy() === t.id">Start</button> }
+        @case ('IN_PROGRESS') { <button mat-flat-button class="complete" (click)="complete(t)" [disabled]="busy() === t.id">Done</button> }
+        @case ('DONE') {
+          @if (isManager) { <button mat-flat-button class="inspect" (click)="inspect(t)" [disabled]="busy() === t.id"><mat-icon>verified</mat-icon>Inspect</button> }
+        }
+        @case ('INSPECTED') { <span class="checked"><mat-icon>verified</mat-icon>Checked</span> }
+      }
+    </div>
+  </mat-card>
+</ng-template>
+
+@if (view() === 'mine') {
+  <section class="mine">
+    @for (t of myTasks(); track t.id) {
+      <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: t }" />
+    } @empty {
+      @if (!loading()) { <p class="empty">Nothing on your list. Nice work.</p> }
+    }
+  </section>
+} @else {
+  <section class="board">
+    @for (c of columns; track c.status) {
+      <div class="column" [attr.data-column]="c.status">
+        <h2>{{ c.label }} <span class="count">{{ byStatus()[c.status].length }}</span></h2>
+        @for (t of byStatus()[c.status]; track t.id) {
+          <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: t }" />
+        } @empty {
+          <p class="empty">None</p>
+        }
+      </div>
+    }
+  </section>
+}

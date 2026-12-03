@@ -92,10 +92,22 @@ describe('Rooms', () => {
     expect(numbers(fixture.nativeElement)).toEqual(['101', '102', '110', '201', '202']);
   });
 
-  it('a receptionist sees rooms but cannot change them', async () => {
-    const el: HTMLElement = (await render('RECEPTIONIST')).nativeElement;
+  it('a receptionist sees rooms but cannot change them; they can still report a problem', async () => {
+    const fixture = await render('RECEPTIONIST');
+    const el: HTMLElement = fixture.nativeElement;
 
     expect(el.querySelector('.heading button')).toBeNull();
-    expect(el.querySelector('button[aria-label^="Change status"]')).toBeNull();
+    expect((fixture.componentInstance as unknown as { canManage: boolean }).canManage).toBe(false);
+    expect(el.querySelectorAll('button[aria-label^="Actions for room"]').length).toBe(4);
+  });
+
+  it('reporting a problem opens the maintenance dialog for that room, then reloads the rooms', async () => {
+    const fixture = await render('HOUSEKEEPER');
+    open.mockReturnValue({ afterClosed: () => of({ id: 5, roomNumber: '101' }) });
+
+    (fixture.componentInstance as unknown as { reportProblem: (r: unknown) => void }).reportProblem(room('101', 'VACANT_CLEAN'));
+
+    expect(open.mock.calls[0][1]).toMatchObject({ data: { room: expect.objectContaining({ number: '101' }) } });
+    http.expectOne((r) => r.url === '/api/v1/rooms').flush(page([room('101', 'OUT_OF_ORDER')]));
   });
 });
