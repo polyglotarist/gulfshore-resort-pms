@@ -6,6 +6,7 @@ import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.entity.Reservation;
 import com.gulfshore.pms.entity.Room;
 import com.gulfshore.pms.entity.RoomType;
+import com.gulfshore.pms.enums.ChargeOutlet;
 import com.gulfshore.pms.enums.RatePlan;
 import com.gulfshore.pms.enums.ReservationStatus;
 import com.gulfshore.pms.exception.BusinessRuleException;
@@ -16,6 +17,7 @@ import com.gulfshore.pms.repository.GuestRepository;
 import com.gulfshore.pms.repository.ReservationRepository;
 import com.gulfshore.pms.repository.RoomRepository;
 import com.gulfshore.pms.repository.RoomTypeRepository;
+import com.gulfshore.pms.service.FolioService;
 import com.gulfshore.pms.service.impl.ReservationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,7 @@ class ReservationServiceImplTest {
     @Mock RoomRepository roomRepository;
     @Mock RoomTypeRepository roomTypeRepository;
     @Mock GuestRepository guestRepository;
+    @Mock FolioService folioService;
     ReservationServiceImpl service;
 
     private final Guest guest = new Guest();
@@ -59,7 +62,7 @@ class ReservationServiceImplTest {
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).plusHours(10).toInstant(), ZoneOffset.UTC);
         service = new ReservationServiceImpl(reservationRepository, roomRepository, roomTypeRepository,
-                guestRepository, Mappers.getMapper(ReservationMapper.class), Mappers.getMapper(RoomMapper.class), clock);
+                guestRepository, Mappers.getMapper(ReservationMapper.class), Mappers.getMapper(RoomMapper.class), folioService, clock);
 
         guest.setId(1L);
         guest.setFirstName("Amelia");
@@ -102,6 +105,7 @@ class ReservationServiceImplTest {
         assertThat(response.confirmationCode()).startsWith("GS").hasSize(10);
         assertThat(response.guestName()).isEqualTo("Amelia Hart");
         assertThat(response.roomTypeCode()).isEqualTo("GVK");
+        verify(folioService).openFor(any(Reservation.class));
     }
 
     @Test
@@ -173,6 +177,7 @@ class ReservationServiceImplTest {
 
         assertThat(response.status()).isEqualTo(ReservationStatus.CANCELLED);
         assertThat(response.cancellationFee()).isEqualByComparingTo("0");
+        verify(folioService, never()).postCharge(any(), any(), any(), any());
     }
 
     @Test
@@ -181,6 +186,7 @@ class ReservationServiceImplTest {
         when(reservationRepository.findById(5L)).thenReturn(Optional.of(r));
 
         assertThat(service.cancel(5L).cancellationFee()).isEqualByComparingTo("389.00");
+        verify(folioService).postCharge(any(), eq(ChargeOutlet.PENALTY), any(), eq(new BigDecimal("389.00")));
     }
 
     @Test

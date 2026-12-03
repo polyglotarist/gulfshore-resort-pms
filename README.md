@@ -100,7 +100,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 8 – Logging and production profile
 - [x] Step 9 – Guests
 - [x] Step 10 – Reservations
-- [ ] Step 11 – Billing
+- [x] Step 11 – Billing
 - [ ] Step 12 – Front desk
 - [ ] Step 13 – Staff
 - [ ] Step 14 – Housekeeping

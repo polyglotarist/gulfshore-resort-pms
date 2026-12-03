@@ -7,6 +7,7 @@ import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.entity.Reservation;
 import com.gulfshore.pms.entity.Room;
 import com.gulfshore.pms.entity.RoomType;
+import com.gulfshore.pms.enums.ChargeOutlet;
 import com.gulfshore.pms.enums.ReservationStatus;
 import com.gulfshore.pms.enums.RoomStatus;
 import com.gulfshore.pms.exception.BusinessRuleException;
@@ -18,6 +19,7 @@ import com.gulfshore.pms.repository.GuestRepository;
 import com.gulfshore.pms.repository.ReservationRepository;
 import com.gulfshore.pms.repository.RoomRepository;
 import com.gulfshore.pms.repository.RoomTypeRepository;
+import com.gulfshore.pms.service.FolioService;
 import com.gulfshore.pms.service.ReservationService;
 import com.gulfshore.pms.util.ConfirmationCodes;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +51,7 @@ public class ReservationServiceImpl implements ReservationService {
     private final GuestRepository guestRepository;
     private final ReservationMapper reservationMapper;
     private final RoomMapper roomMapper;
+    private final FolioService folioService;
     private final Clock clock;
 
     @Override
@@ -82,6 +85,7 @@ public class ReservationServiceImpl implements ReservationService {
                 continue;
             }
             Reservation saved = reservationRepository.save(newReservation(req, guest, room, type));
+            folioService.openFor(saved);
             log.info("Reservation {} created: room {}, {} nights", saved.getConfirmationCode(),
                     room.getNumber(), saved.nights());
             return reservationMapper.toResponse(saved);
@@ -114,6 +118,10 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setStatus(ReservationStatus.CANCELLED);
         reservation.setCancelledAt(now);
         reservation.setCancellationFee(chargeable ? reservation.getNightlyRate() : BigDecimal.ZERO);
+        if (reservation.getCancellationFee().signum() > 0) {
+            folioService.postCharge(reservation.getId(), ChargeOutlet.PENALTY,
+                    "Late cancellation fee", reservation.getCancellationFee());
+        }
         log.info("Reservation {} cancelled, fee {}", reservation.getConfirmationCode(),
                 reservation.getCancellationFee());
         return reservationMapper.toResponse(reservation);
