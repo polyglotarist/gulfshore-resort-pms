@@ -28,6 +28,21 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                               @Param("checkOut") LocalDate checkOut,
                               @Param("statuses") Collection<ReservationStatus> statuses);
 
+    @Query("""
+        select case when count(res) > 0 then true else false end
+        from Reservation res
+        where res.room.id = :roomId
+          and res.id <> :excludeId
+          and res.status in :statuses
+          and res.checkIn < :checkOut
+          and res.checkOut > :checkIn
+        """)
+    boolean existsOverlappingExcluding(@Param("roomId") Long roomId,
+                                       @Param("checkIn") LocalDate checkIn,
+                                       @Param("checkOut") LocalDate checkOut,
+                                       @Param("statuses") Collection<ReservationStatus> statuses,
+                                       @Param("excludeId") Long excludeId);
+
     @EntityGraph(attributePaths = {"guest", "room", "room.roomType"})
     Page<Reservation> findByGuestId(Long guestId, Pageable pageable);
 
