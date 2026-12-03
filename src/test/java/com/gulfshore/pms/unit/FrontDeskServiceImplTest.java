@@ -110,6 +110,16 @@ class FrontDeskServiceImplTest {
     }
 
     @Test
+    void checkIn_onOrAfterDepartureDate_isRejected() {
+        res.setCheckIn(TODAY.minusDays(3));
+        res.setCheckOut(TODAY);
+
+        assertThatThrownBy(() -> service.checkIn(5L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("ended");
+    }
+
+    @Test
     void checkIn_whenCancelled_isRejected() {
         res.setStatus(ReservationStatus.CANCELLED);
 

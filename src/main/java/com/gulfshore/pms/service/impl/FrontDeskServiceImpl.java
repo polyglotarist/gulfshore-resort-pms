@@ -51,6 +51,9 @@ public class FrontDeskServiceImpl implements FrontDeskService {
         if (today.isBefore(res.getCheckIn())) {
             throw new BusinessRuleException("Check-in opens on " + res.getCheckIn());
         }
+        if (!today.isBefore(res.getCheckOut())) {
+            throw new BusinessRuleException("This stay ended on " + res.getCheckOut());
+        }
         Room room = res.getRoom();
         if (room.getStatus() != RoomStatus.VACANT_CLEAN) {
             throw new BusinessRuleException("Room " + room.getNumber() + " is not ready (" + room.getStatus() + ")");
