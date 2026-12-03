@@ -1,0 +1,48 @@
+@use 'app/shared/status';
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  .search {
+    width: 240px;
+  }
+}
+
+table {
+  width: 100%;
+  background: transparent;
+}
+
+.number {
+  font: var(--mat-sys-title-small);
+}
+
+.view {
+  text-transform: capitalize;
+}
+
+.actions {
+  width: 48px;
+  text-align: right;
+}
+
+.empty {
+  padding: 24px 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

@@ -7,20 +7,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Room, RoomStatus } from '../core/api/models';
 import { RoomsService } from '../core/api/rooms.service';
 import { AuthService } from '../core/auth/auth.service';
-
-interface StatusInfo {
-  status: RoomStatus;
-  label: string;
-  icon: string;
-  css: string;
-}
-
-export const STATUSES: readonly StatusInfo[] = [
-  { status: 'VACANT_CLEAN', label: 'Ready to sell', icon: 'check_circle', css: 'clean' },
-  { status: 'OCCUPIED', label: 'Occupied', icon: 'bed', css: 'occupied' },
-  { status: 'VACANT_DIRTY', label: 'Needs cleaning', icon: 'cleaning_services', css: 'dirty' },
-  { status: 'OUT_OF_ORDER', label: 'Out of order', icon: 'build', css: 'ooo' },
-];
+import { STATUSES, statusInfo } from '../shared/room-status';
 
 @Component({
   selector: 'app-dashboard',
@@ -71,10 +58,10 @@ export class Dashboard {
   }
 
   css(status: RoomStatus): string {
-    return STATUSES.find((s) => s.status === status)!.css;
+    return statusInfo(status).css;
   }
 
   label(status: RoomStatus): string {
-    return STATUSES.find((s) => s.status === status)!.label;
+    return statusInfo(status).label;
   }
 }

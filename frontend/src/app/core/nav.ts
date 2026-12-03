@@ -9,4 +9,13 @@ export interface NavItem {
 }
 
 /** The side menu. Each screen lists the roles that may open it, matching the API's @PreAuthorize rules. */
-export const NAV_ITEMS: readonly NavItem[] = [{ label: 'Dashboard', icon: 'space_dashboard', path: '/', roles: STAFF }];
+export const NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Dashboard', icon: 'space_dashboard', path: '/', roles: STAFF },
+  { label: 'Availability', icon: 'event_available', path: '/availability', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'CONCIERGE'] },
+  { label: 'Rooms', icon: 'meeting_room', path: '/rooms', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'HOUSEKEEPER', 'CONCIERGE'] },
+];
+
+/** The roles allowed on a screen, for its route's roleGuard. */
+export function rolesFor(path: string): readonly Role[] {
+  return NAV_ITEMS.find((item) => item.path === path)!.roles;
+}

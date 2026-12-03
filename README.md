@@ -114,7 +114,9 @@ frontend/src/app/
 ├── core/nav.ts    # Side menu, with the roles allowed on each screen
 ├── layout/        # Toolbar + role-filtered side menu
 ├── login/         # Staff login (demo logins on localhost)
-└── dashboard/     # Room status and occupancy
+├── dashboard/     # Room status and occupancy
+├── rooms/         # Room list, out of order, add a room
+└── availability/  # Free rooms per type for a stay
 ```
 
 ## Progress
@@ -138,7 +140,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 15 – Room service and restaurant
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
-- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout and room dashboard done; screens per module next
+- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout, dashboard, rooms and availability done; reservations next
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention
