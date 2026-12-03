@@ -10,9 +10,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 import { forkJoin, map, of } from 'rxjs';
 import { Room, RoomType } from '../core/api/models';
 import { RoomsService } from '../core/api/rooms.service';
+import { AuthService } from '../core/auth/auth.service';
 import { addDays, isoDate, nights } from '../shared/dates';
 
 export interface TypeResult {
@@ -38,6 +40,7 @@ export const TAX_RATE = 0.115;
     MatInputModule,
     MatProgressBarModule,
     MatTooltipModule,
+    RouterLink,
   ],
   providers: [provideNativeDateAdapter()],
   templateUrl: './availability.html',
@@ -51,6 +54,7 @@ export class Availability {
   protected readonly checkOut = signal<Date | null>(addDays(this.today, 1));
   protected readonly guests = signal(2);
   protected readonly taxRate = TAX_RATE;
+  protected readonly canBook = inject(AuthService).hasAnyRole(['ADMIN', 'MANAGER', 'RECEPTIONIST']);
 
   protected readonly searching = signal(false);
   protected readonly results = signal<TypeResult[] | null>(null);
@@ -99,6 +103,12 @@ export class Availability {
   /** Room-only total before tax: the API charges the type's base rate for each night. */
   subtotal(type: RoomType): number {
     return type.baseRate * (this.searched()?.nights ?? 0);
+  }
+
+  /** Pre-fills the booking screen with this search. */
+  bookParams(type: RoomType): Record<string, string | number> {
+    const s = this.searched()!;
+    return { roomTypeId: type.id, checkIn: isoDate(s.checkIn), checkOut: isoDate(s.checkOut), adults: s.guests };
   }
 
   roomNumbers(rooms: Room[]): string {
