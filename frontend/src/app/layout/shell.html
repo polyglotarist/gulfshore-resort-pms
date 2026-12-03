@@ -1,0 +1,39 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav #drawer [mode]="handset() ? 'over' : 'side'" [opened]="!handset()" class="sidenav">
+    <a class="brand" routerLink="/">
+      <img src="favicon.svg" alt="" />
+      <span>Gulfshore<small>Resort PMS</small></span>
+    </a>
+    <mat-nav-list>
+      @for (item of navItems(); track item.path) {
+        <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive"
+           [routerLinkActiveOptions]="{ exact: item.path === '/' }" [activated]="rla.isActive"
+           (click)="handset() && drawer.close()">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="topbar">
+      @if (handset()) {
+        <button mat-icon-button (click)="drawer.toggle()" aria-label="Open menu"><mat-icon>menu</mat-icon></button>
+      }
+      <span class="spacer"></span>
+      @if (user(); as u) {
+        <span class="who">
+          <span class="email">{{ u.email }}</span>
+          <span class="role">{{ roleLabel(u.role) }}</span>
+        </span>
+        <button mat-icon-button (click)="logout()" aria-label="Log out" matTooltip="Log out">
+          <mat-icon>logout</mat-icon>
+        </button>
+      }
+    </mat-toolbar>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

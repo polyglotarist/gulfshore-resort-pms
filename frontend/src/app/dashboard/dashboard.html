@@ -1,0 +1,50 @@
+<h1 class="page-title">Good to see you, {{ firstName() }}</h1>
+<p class="page-subtitle">{{ today | date: 'EEEE, MMMM d' }} · room status across the resort</p>
+
+@if (loading()) {
+  <mat-spinner diameter="40" />
+} @else if (failed()) {
+  <p class="error" role="alert">Couldn't load the rooms. Try refreshing the page.</p>
+} @else {
+  <section class="stats">
+    <mat-card appearance="outlined" class="stat occupancy">
+      <span class="label">Occupancy</span>
+      <span class="value">{{ occupancy() | number: '1.0-0' }}%</span>
+      <span class="hint">{{ counts().OCCUPIED }} of {{ total() - counts().OUT_OF_ORDER }} sellable rooms</span>
+    </mat-card>
+    @for (s of statuses; track s.status) {
+      <mat-card appearance="outlined" class="stat" [class]="s.css" [attr.data-status]="s.status">
+        <span class="label"><mat-icon>{{ s.icon }}</mat-icon>{{ s.label }}</span>
+        <span class="value">{{ counts()[s.status] }}</span>
+      </mat-card>
+    }
+  </section>
+
+  <mat-card appearance="outlined" class="board">
+    <mat-card-header>
+      <mat-card-title>Rooms by floor</mat-card-title>
+      <mat-card-subtitle>{{ total() }} rooms · hover a room for its type</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="legend">
+        @for (s of statuses; track s.status) {
+          <span class="key" [class]="s.css">{{ s.label }}</span>
+        }
+      </div>
+      @for (f of floors(); track f.floor) {
+        <div class="floor">
+          <span class="floor-label">Floor {{ f.floor }}</span>
+          <div class="rooms">
+            @for (room of f.rooms; track room.id) {
+              <span class="room" [class]="css(room.status)" tabindex="0"
+                    [matTooltip]="room.roomTypeName + ' · ' + room.viewType.toLowerCase() + ' view · ' + label(room.status)"
+                    [attr.aria-label]="'Room ' + room.number + ', ' + label(room.status)">
+                {{ room.number }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+}
