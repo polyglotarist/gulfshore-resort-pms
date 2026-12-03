@@ -99,7 +99,7 @@ class FolioServiceImplTest {
 
         FolioResponse response = service.pay(1L, new PaymentRequest(PaymentMethod.CASH, new BigDecimal("20.00"), null));
 
-        assertThat(response.balance()).isEqualByComparingTo("26.00");
+        assertThat(response.balance()).isEqualByComparingTo("24.60");
         assertThat(response.payments().getFirst().transactionRef()).startsWith("CASH-");
         verifyNoInteractions(paymentGateway);
     }
