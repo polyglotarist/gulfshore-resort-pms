@@ -70,6 +70,27 @@ class StaffIT {
                 .andExpect(jsonPath("$[0].employeeId").value(ids.getFirst()));
     }
 
+    @Test
+    void nightAuditor_overnightShift_blocksTheNextMorning() throws Exception {
+        String manager = login("manager");
+        LocalDate night = LocalDate.now().plusDays(9);
+        String employee = send(manager, post("/api/v1/staff/employees"), """
+                {"firstName":"Dwayne","lastName":"Pruitt","department":"FRONT_OFFICE","position":"Night Auditor"}
+                """)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        int employeeId = JsonPath.read(employee, "$.id");
+
+        send(manager, post("/api/v1/staff/shifts"), shift(employeeId, night, "23:00", "07:00"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.endsNextDay").value(true));
+        send(manager, post("/api/v1/staff/shifts"), shift(employeeId, night.plusDays(1), "06:00", "10:00"))
+                .andExpect(status().isConflict());
+        send(manager, post("/api/v1/staff/shifts"), shift(employeeId, night.plusDays(1), "07:00", "11:00"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.endsNextDay").value(false));
+    }
+
     private String shift(int employeeId, LocalDate day, String start, String end) {
         return """
             {"employeeId":%d,"date":"%s","startTime":"%s","endTime":"%s"}

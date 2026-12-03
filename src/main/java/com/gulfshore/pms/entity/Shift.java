@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Getter
@@ -29,4 +30,21 @@ public class Shift extends BaseEntity {
     private LocalTime endTime;
 
     private String notes;
+
+    /** An end time at or before the start time means the shift ends the next morning (e.g. 23:00-07:00). */
+    public boolean endsNextDay() {
+        return !endTime.isAfter(startTime);
+    }
+
+    public LocalDateTime startsAt() {
+        return shiftDate.atTime(startTime);
+    }
+
+    public LocalDateTime endsAt() {
+        return (endsNextDay() ? shiftDate.plusDays(1) : shiftDate).atTime(endTime);
+    }
+
+    public boolean overlaps(Shift other) {
+        return startsAt().isBefore(other.endsAt()) && endsAt().isAfter(other.startsAt());
+    }
 }

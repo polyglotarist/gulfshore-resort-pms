@@ -63,7 +63,7 @@ public class StaffController {
     @PostMapping("/shifts")
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Add a shift to the roster")
+    @Operation(summary = "Add a shift to the roster (an end time before the start time ends the next day, e.g. 23:00-07:00)")
     public ShiftResponse addShift(@Valid @RequestBody ShiftRequest request) {
         return staffService.addShift(request);
     }

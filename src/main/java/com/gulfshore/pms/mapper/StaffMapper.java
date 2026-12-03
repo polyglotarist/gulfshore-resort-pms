@@ -15,6 +15,7 @@ public interface StaffMapper {
 
     @Mapping(target = "employeeId", source = "employee.id")
     @Mapping(target = "date", source = "shiftDate")
+    @Mapping(target = "endsNextDay", expression = "java(s.endsNextDay())")
     @Mapping(target = "employeeName", expression = "java(s.getEmployee().getFirstName() + \" \" + s.getEmployee().getLastName())")
     ShiftResponse toResponse(Shift s);
 }
