@@ -28,6 +28,8 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     @EntityGraph(attributePaths = "roomType")
     Page<Room> findAll(Pageable pageable);
 
+    List<Room> findByStatus(RoomStatus status);
+
     @Query("""
         select r from Room r
         where r.roomType.id = :typeId
