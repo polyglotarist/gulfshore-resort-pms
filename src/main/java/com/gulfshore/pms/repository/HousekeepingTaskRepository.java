@@ -26,6 +26,8 @@ public interface HousekeepingTaskRepository extends JpaRepository<HousekeepingTa
 
     boolean existsByRoomIdAndTypeAndScheduledFor(Long roomId, TaskType type, LocalDate date);
 
+    boolean existsByRoomIdAndTypeAndStatusNot(Long roomId, TaskType type, TaskStatus status);
+
     @Override
     @EntityGraph(attributePaths = {"room", "assignedTo"})
     Optional<HousekeepingTask> findById(Long id);

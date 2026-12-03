@@ -140,4 +140,58 @@ class HousekeepingServiceImplTest {
         assertThat(service.getMyOpenTasks("housekeeper@gulfshore.test"))
                 .extracting(TaskResponse::priority).containsExactly(TaskPriority.HIGH, TaskPriority.LOW);
     }
+
+    private void inspectFromPending() {
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        service.start(1L);
+        service.complete(1L);
+        service.inspect(1L);
+    }
+
+    @Test
+    void inspectingATurndown_afterTheGuestLeft_doesNotMarkTheRoomClean() {
+        task.setType(TaskType.TURNDOWN);
+
+        inspectFromPending();
+
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.VACANT_DIRTY);
+    }
+
+    @Test
+    void inspectingADepartureClean_withOpenMaintenance_keepsTheRoomOutOfOrder() {
+        when(taskRepository.existsByRoomIdAndTypeAndStatusNot(101L, TaskType.MAINTENANCE, TaskStatus.INSPECTED))
+                .thenReturn(true);
+
+        inspectFromPending();
+
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.OUT_OF_ORDER);
+    }
+
+    @Test
+    void inspectingADepartureClean_whenANewGuestIsIn_leavesTheRoomOccupied() {
+        room.setStatus(RoomStatus.OCCUPIED);
+
+        inspectFromPending();
+
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.OCCUPIED);
+    }
+
+    @Test
+    void inspectingTheLastMaintenanceTask_putsTheRoomBackOnSale() {
+        task.setType(TaskType.MAINTENANCE);
+        room.setStatus(RoomStatus.OUT_OF_ORDER);
+
+        inspectFromPending();
+
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.VACANT_CLEAN);
+    }
+
+    @Test
+    void inspectingADepartureClean_onAnOutOfOrderRoom_doesNotPutItBackOnSale() {
+        room.setStatus(RoomStatus.OUT_OF_ORDER);
+
+        inspectFromPending();
+
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.OUT_OF_ORDER);
+    }
 }

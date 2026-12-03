@@ -109,9 +109,21 @@ public class HousekeepingServiceImpl implements HousekeepingService {
         HousekeepingTask task = findTask(taskId);
         TaskResponse response = moveTo(task, TaskStatus.INSPECTED);
         Room room = task.getRoom();
-        if (room.getStatus() != RoomStatus.OCCUPIED) {
-            room.setStatus(RoomStatus.VACANT_CLEAN);
-            log.info("Room {} inspected and ready to sell", room.getNumber());
+        // Only the task that made the room unsellable can make it sellable again.
+        // Stayover and turndown tasks are for a guest who is (or was) in the room; they never change its status.
+        boolean releasesRoom = switch (task.getType()) {
+            case DEPARTURE_CLEAN -> room.getStatus() == RoomStatus.VACANT_DIRTY;
+            case MAINTENANCE -> room.getStatus() == RoomStatus.OUT_OF_ORDER;
+            case STAYOVER, TURNDOWN -> false;
+        };
+        if (releasesRoom) {
+            if (taskRepository.existsByRoomIdAndTypeAndStatusNot(room.getId(), TaskType.MAINTENANCE, TaskStatus.INSPECTED)) {
+                room.setStatus(RoomStatus.OUT_OF_ORDER);
+                log.info("Room {} is clean but still has open maintenance; kept out of order", room.getNumber());
+            } else {
+                room.setStatus(RoomStatus.VACANT_CLEAN);
+                log.info("Room {} inspected and ready to sell", room.getNumber());
+            }
         }
         return response;
     }
