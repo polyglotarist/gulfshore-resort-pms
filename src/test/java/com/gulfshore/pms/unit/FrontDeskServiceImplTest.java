@@ -213,4 +213,38 @@ class FrontDeskServiceImplTest {
         r.setRoomType(type);
         return r;
     }
+
+    @Test
+    void changeRoom_whenCancelled_isRejected() {
+        res.setStatus(ReservationStatus.CANCELLED);
+
+        assertThatThrownBy(() -> service.changeRoom(5L, 113L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Only confirmed or checked-in");
+    }
+
+    @Test
+    void changeRoom_whenCheckedIn_toADirtyRoom_isRejected() {
+        res.setStatus(ReservationStatus.CHECKED_IN);
+        room.setStatus(RoomStatus.OCCUPIED);
+        Room dirty = room(113L, "113", RoomStatus.VACANT_DIRTY, 3);
+        when(roomRepository.findByIdForUpdate(113L)).thenReturn(Optional.of(dirty));
+        when(reservationRepository.existsOverlappingExcluding(any(), any(), any(), any(), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.changeRoom(5L, 113L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("not ready");
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.OCCUPIED);
+    }
+
+    @Test
+    void changeRoom_beforeArrival_movesWithoutTouchingRoomStatuses() {
+        Room suite = room(113L, "113", RoomStatus.VACANT_DIRTY, 3);
+        when(roomRepository.findByIdForUpdate(113L)).thenReturn(Optional.of(suite));
+        when(reservationRepository.existsOverlappingExcluding(any(), any(), any(), any(), any())).thenReturn(false);
+
+        assertThat(service.changeRoom(5L, 113L).roomNumber()).isEqualTo("113");
+        assertThat(room.getStatus()).isEqualTo(RoomStatus.VACANT_CLEAN);
+        assertThat(suite.getStatus()).isEqualTo(RoomStatus.VACANT_DIRTY);
+    }
 }

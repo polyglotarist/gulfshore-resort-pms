@@ -21,10 +21,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -193,5 +196,14 @@ class HousekeepingServiceImplTest {
         inspectFromPending();
 
         assertThat(room.getStatus()).isEqualTo(RoomStatus.OUT_OF_ORDER);
+    }
+
+    @Test
+    void getTasks_withoutDate_meansToday_andFiltersByStatus() {
+        when(taskRepository.findByScheduledForAndStatus(LocalDate.of(2026, 10, 1), TaskStatus.PENDING, Pageable.unpaged()))
+                .thenReturn(new PageImpl<>(List.of(task)));
+
+        assertThat(service.getTasks(null, TaskStatus.PENDING, Pageable.unpaged()).getContent())
+                .extracting(TaskResponse::roomNumber).containsExactly("101");
     }
 }
