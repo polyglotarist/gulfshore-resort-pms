@@ -39,11 +39,22 @@ cd gulfshore-resort-pms
 ./mvnw compile
 ```
 
+Run everything in Docker (app + database), e.g. for a demo:
+
 ```bash
-cp .env.example .env              # then set POSTGRES_PASSWORD
+cp .env.example .env              # then set POSTGRES_PASSWORD and APP_JWT_SECRET
+docker compose up -d --build      # app + database at http://localhost:8081/swagger-ui.html
+docker compose stop app           # back to running the app from the IDE
+```
+
+Or, for day-to-day coding, only the database in Docker and the app from the IDE:
+
+```bash
 docker compose up -d postgres     # start PostgreSQL 16 on port 5434
 ./mvnw spring-boot:run            # Flyway creates and seeds the tables; app on :8081
 ```
+
+Dev logins: `<role>@gulfshore.test` / `Admin123!` (admin, manager, receptionist, housekeeper, concierge, fnb_staff, spa_staff, guest).
 
 ## Production profile
 
@@ -106,7 +117,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 14 – Housekeeping
 - [x] Step 15 – Room service and restaurant
 - [x] Step 16 – End-to-end tests
-- [ ] Step 17 – Production Docker image
+- [x] Step 17 – Production Docker image
 - [ ] Step 25 – Angular front end *(Gulfshore addition)*
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
