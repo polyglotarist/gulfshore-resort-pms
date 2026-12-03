@@ -1,0 +1,56 @@
+<h1 class="page-title">Availability</h1>
+<p class="page-subtitle">Which rooms are free for a stay, and what the room costs</p>
+
+<mat-card appearance="outlined" class="search">
+  <form (ngSubmit)="search()" class="search-form">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Stay</mat-label>
+      <mat-date-range-input [rangePicker]="picker" [min]="today">
+        <input matStartDate placeholder="Check-in" name="checkIn" [ngModel]="checkIn()" (ngModelChange)="checkIn.set($event)" />
+        <input matEndDate placeholder="Check-out" name="checkOut" [ngModel]="checkOut()" (ngModelChange)="checkOut.set($event)" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-date-range-picker #picker />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="guests">
+      <mat-label>Guests</mat-label>
+      <input matInput type="number" min="1" max="6" name="guests" [ngModel]="guests()" (ngModelChange)="guests.set(+$event)" />
+    </mat-form-field>
+    <span class="nights">{{ nightCount() > 0 ? nightCount() + (nightCount() === 1 ? ' night' : ' nights') : 'Pick a check-out after check-in' }}</span>
+    <button mat-flat-button type="submit" [disabled]="!canSearch()"><mat-icon>search</mat-icon>Search</button>
+  </form>
+  @if (searching()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</mat-card>
+
+@if (searched(); as s) {
+  <p class="summary">
+    {{ totalFree() }} {{ totalFree() === 1 ? 'room' : 'rooms' }} free for {{ s.guests }} {{ s.guests === 1 ? 'guest' : 'guests' }},
+    {{ s.checkIn | date: 'EEE MMM d' }} – {{ s.checkOut | date: 'EEE MMM d' }} ({{ s.nights }} {{ s.nights === 1 ? 'night' : 'nights' }})
+  </p>
+  <section class="types">
+    @for (r of results(); track r.type.id) {
+      <mat-card appearance="outlined" class="type" [class.unavailable]="!r.rooms?.length" [attr.data-type]="r.type.code">
+        <mat-card-header>
+          <mat-card-title>{{ r.type.name }}</mat-card-title>
+          <mat-card-subtitle>Sleeps {{ r.type.maxOccupancy }} · {{ r.type.baseRate | currency: 'USD' }} a night</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          @if (r.rooms === null) {
+            <p class="note"><mat-icon>group_off</mat-icon>Too small for {{ s.guests }} guests</p>
+          } @else if (r.rooms.length === 0) {
+            <p class="note"><mat-icon>event_busy</mat-icon>Sold out for these dates</p>
+          } @else {
+            <p class="free"><span class="count">{{ r.rooms.length }}</span> free</p>
+            <p class="numbers" [matTooltip]="roomNumbers(r.rooms)">Rooms {{ roomNumbers(r.rooms) }}</p>
+            <div class="price">
+              <span>{{ subtotal(r.type) | currency: 'USD' }}</span>
+              <small>room only for {{ s.nights }} {{ s.nights === 1 ? 'night' : 'nights' }}, before {{ taxRate * 100 }}% tax</small>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </section>
+}
