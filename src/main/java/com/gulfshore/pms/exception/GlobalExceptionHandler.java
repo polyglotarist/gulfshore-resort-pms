@@ -31,6 +31,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Business rule violated", ex.getMessage());
     }
 
+    @ExceptionHandler(PaymentDeclinedException.class)
+    public ProblemDetail handlePaymentDeclined(PaymentDeclinedException ex) {
+        return problem(HttpStatus.PAYMENT_REQUIRED, "Payment declined", ex.getMessage());
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
         return problem(HttpStatus.UNAUTHORIZED, "Authentication failed", ex.getMessage());
