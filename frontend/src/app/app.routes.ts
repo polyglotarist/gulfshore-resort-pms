@@ -40,6 +40,21 @@ export const routes: Routes = [
         loadComponent: () => import('./booking/booking').then((m) => m.Booking),
       },
       {
+        path: 'front-desk',
+        title: 'Front desk · Gulfshore',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/front-desk') },
+        loadComponent: () => import('./front-desk/front-desk').then((m) => m.FrontDesk),
+      },
+      {
+        path: 'reservations/:id/folio',
+        title: 'Folio · Gulfshore',
+        canActivate: [roleGuard],
+        // the outlets post charges to a folio too (the API allows them)
+        data: { roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'CONCIERGE', 'FNB_STAFF', 'SPA_STAFF'] },
+        loadComponent: () => import('./folio/folio').then((m) => m.FolioPage),
+      },
+      {
         path: 'reservations/:id',
         title: 'Reservation · Gulfshore',
         canActivate: [roleGuard],
