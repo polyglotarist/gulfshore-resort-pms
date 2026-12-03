@@ -18,6 +18,9 @@ app:
     # Florida 6% sales tax + 0.5% county surtax + 5% tourist development tax on Gulf Coast lodging
     tax-rate: 0.115
     currency: USD
+  dining:
+    # A cover is one diner: at most this many people per 30-minute slot
+    covers-per-slot: 40
 
 logging:
   pattern:
