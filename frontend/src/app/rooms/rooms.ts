@@ -13,11 +13,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { forkJoin } from 'rxjs';
-import { Room, RoomStatus, RoomType } from '../core/api/models';
+import { Room, RoomStatus, RoomType, Task } from '../core/api/models';
 import { RoomsService } from '../core/api/rooms.service';
 import { AuthService } from '../core/auth/auth.service';
 import { STATUSES, statusInfo } from '../shared/room-status';
 import { AddRoomDialog } from './add-room-dialog';
+import { MaintenanceDialog } from '../housekeeping/maintenance-dialog';
 
 @Component({
   selector: 'app-rooms',
@@ -94,6 +95,20 @@ export class Rooms {
       this.rooms.update((rooms) => rooms!.map((r) => (r.id === updated.id ? updated : r)));
       this.snackBar.open(`Room ${updated.number}: ${statusInfo(updated.status).label.toLowerCase()}`, undefined, { duration: 3000 });
     });
+  }
+
+  /** Anyone may report a problem; the room goes out of order unless a guest is in it. */
+  reportProblem(room: Room): void {
+    this.dialog
+      .open(MaintenanceDialog, { data: { room }, width: '440px' })
+      .afterClosed()
+      .subscribe((task?: Task) => {
+        if (task) {
+          this.snackBar.open(`Maintenance logged for room ${room.number}`, undefined, { duration: 3000 });
+          // show the room's new status
+          this.api.all().subscribe((rooms) => this.rooms.set(rooms));
+        }
+      });
   }
 
   addRoom(): void {
