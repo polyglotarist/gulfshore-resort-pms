@@ -32,7 +32,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 
 @Slf4j
@@ -148,7 +147,8 @@ public class DiningServiceImpl implements DiningService {
 
     @Override
     public List<TableReservationResponse> getTables(LocalDate date) {
-        return tableRepository.findByReservedAtBetweenOrderByReservedAtAsc(date.atStartOfDay(), date.atTime(LocalTime.MAX))
+        return tableRepository.findByReservedAtGreaterThanEqualAndReservedAtLessThanOrderByReservedAtAsc(
+                        date.atStartOfDay(), date.plusDays(1).atStartOfDay())
                 .stream().map(diningMapper::toResponse).toList();
     }
 }

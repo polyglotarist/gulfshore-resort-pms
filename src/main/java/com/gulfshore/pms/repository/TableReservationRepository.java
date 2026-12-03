@@ -13,5 +13,7 @@ public interface TableReservationRepository extends JpaRepository<TableReservati
     @Query("select coalesce(sum(t.partySize), 0) from TableReservation t where t.reservedAt = :slot")
     long coversAt(@Param("slot") LocalDateTime slot);
 
-    List<TableReservation> findByReservedAtBetweenOrderByReservedAtAsc(LocalDateTime from, LocalDateTime to);
+    /** Half-open range [from, to): "to" is the next midnight, which is not included. */
+    List<TableReservation> findByReservedAtGreaterThanEqualAndReservedAtLessThanOrderByReservedAtAsc(
+            LocalDateTime from, LocalDateTime to);
 }
