@@ -1,0 +1,108 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 4px solid var(--accent, var(--mat-sys-primary));
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+    }
+  }
+
+  .value {
+    font: var(--mat-sys-display-small);
+  }
+
+  .hint {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.clean { --accent: var(--gs-clean); --tile: var(--gs-clean-bg); }
+.occupied { --accent: var(--gs-occupied); --tile: var(--gs-occupied-bg); }
+.dirty { --accent: var(--gs-dirty); --tile: var(--gs-dirty-bg); }
+.ooo { --accent: var(--gs-ooo); --tile: var(--gs-ooo-bg); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 16px;
+
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--mat-sys-label-medium);
+
+    &::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--tile);
+      border: 2px solid var(--accent);
+    }
+  }
+}
+
+.floor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.floor-label {
+  width: 64px;
+  flex-shrink: 0;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(44px, 1fr));
+  gap: 6px;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.room {
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 6px;
+  font: var(--mat-sys-label-medium);
+  background: var(--tile);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  cursor: default;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

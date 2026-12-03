@@ -1,0 +1,50 @@
+// Angular Material 3 theme: Gulf water (cyan) with sunset accents (orange).
+// mat.theme() defines the --mat-sys-* CSS variables used across the app.
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$cyan-palette,
+        tertiary: mat.$orange-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  // Room status colours, shared by every screen that shows a room
+  --gs-clean: #2e7d32;
+  --gs-clean-bg: #e8f5e9;
+  --gs-occupied: #00658f;
+  --gs-occupied-bg: #e1f3fb;
+  --gs-dirty: #9a5b00;
+  --gs-dirty-bg: #fff3e0;
+  --gs-ooo: #b3261e;
+  --gs-ooo-bg: #fdecea;
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  height: 100%;
+}
+
+h1, h2, h3 {
+  margin: 0;
+}
+
+.page-title {
+  font: var(--mat-sys-headline-small);
+  margin-bottom: 4px;
+}
+
+.page-subtitle {
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0 0 24px;
+}

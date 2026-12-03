@@ -1,0 +1,54 @@
+.backdrop {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: linear-gradient(160deg, var(--mat-sys-primary-container) 0%, var(--mat-sys-surface) 55%, var(--mat-sys-tertiary-container) 100%);
+}
+
+.card {
+  width: min(420px, 100%);
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+}
+
+mat-card-header {
+  padding-top: 24px;
+  margin-bottom: 16px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+button[type='submit'] {
+  height: 44px;
+  margin-top: 8px;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-error);
+  margin: 0 0 8px;
+}
+
+.demo {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  h2 {
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+    margin-bottom: 8px;
+  }
+
+  mat-chip {
+    cursor: pointer;
+  }
+}
