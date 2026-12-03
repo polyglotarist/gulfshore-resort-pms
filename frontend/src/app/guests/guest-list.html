@@ -1,0 +1,54 @@
+<div class="heading">
+  <div>
+    <h1 class="page-title">Guests</h1>
+    <p class="page-subtitle">Find a guest to see their stays or make a booking</p>
+  </div>
+  <a mat-flat-button routerLink="/guests/new"><mat-icon>person_add</mat-icon>New guest</a>
+</div>
+
+<mat-card appearance="outlined" class="list">
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>Name or email</mat-label>
+      <input matInput [value]="query()" (input)="onQuery($any($event.target).value)" />
+    </mat-form-field>
+  </div>
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <table mat-table [dataSource]="result()?.content ?? []">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Name</th>
+      <td mat-cell *matCellDef="let g" class="name">
+        {{ g.lastName }}, {{ g.firstName }}
+        @if (g.vip) {
+          <span class="vip">VIP</span>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="email">
+      <th mat-header-cell *matHeaderCellDef>Email</th>
+      <td mat-cell *matCellDef="let g">{{ g.email }}</td>
+    </ng-container>
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef>Phone</th>
+      <td mat-cell *matCellDef="let g">{{ g.phone }}</td>
+    </ng-container>
+    <ng-container matColumnDef="nationality">
+      <th mat-header-cell *matHeaderCellDef>Country</th>
+      <td mat-cell *matCellDef="let g">{{ g.nationality }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let g; columns: columns" class="clickable" tabindex="0" (click)="open(g)" (keydown.enter)="open(g)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (result()) {
+          No guests match “{{ query() }}”. <a mat-button routerLink="/guests/new">Add a new guest</a>
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator [length]="result()?.page?.totalElements ?? 0" [pageIndex]="pageIndex()" [pageSize]="pageSize()"
+                 [pageSizeOptions]="[20, 50]" (page)="onPage($event)" aria-label="Guest pages" />
+</mat-card>

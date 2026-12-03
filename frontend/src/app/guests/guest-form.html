@@ -1,0 +1,63 @@
+<a mat-button [routerLink]="id() ? ['/guests', id()] : ['/guests']"><mat-icon>arrow_back</mat-icon>{{ id() ? 'Back to guest' : 'All guests' }}</a>
+<h1 class="page-title">{{ id() ? 'Edit guest' : 'New guest' }}</h1>
+<p class="page-subtitle">{{ returnTo() === 'book' ? 'Add the guest, then carry on with the booking' : 'Contact details and preferences' }}</p>
+
+@if (loaded()) {
+  <mat-card appearance="outlined" class="form-card">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="grid">
+        <mat-form-field appearance="outline">
+          <mat-label>First name</mat-label>
+          <input matInput formControlName="firstName" autocomplete="off" />
+          @if (form.controls.firstName.hasError('required')) { <mat-error>First name is required</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Last name</mat-label>
+          <input matInput formControlName="lastName" autocomplete="off" />
+          @if (form.controls.lastName.hasError('required')) { <mat-error>Last name is required</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="off" />
+          @if (form.controls.email.hasError('email')) { <mat-error>Enter a valid email address</mat-error> }
+          @else if (form.controls.email.hasError('required')) { <mat-error>Email is required</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Phone</mat-label>
+          <input matInput type="tel" formControlName="phone" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Country code</mat-label>
+          <input matInput formControlName="nationality" maxlength="2" placeholder="US" />
+          <mat-hint>Two letters, e.g. US, GB, DE</mat-hint>
+          @if (form.controls.nationality.invalid) { <mat-error>Use a two-letter code, e.g. US</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Date of birth</mat-label>
+          <input matInput type="date" formControlName="dateOfBirth" [max]="maxBirthDate" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Pillow</mat-label>
+          <mat-select formControlName="preferredPillow">
+            <mat-option value="">No preference</mat-option>
+            <mat-option value="FEATHER">Feather</mat-option>
+            <mat-option value="FOAM">Foam</mat-option>
+            <mat-option value="HYPOALLERGENIC">Hypoallergenic</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Allergies</mat-label>
+          <input matInput formControlName="allergies" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>Special requests</mat-label>
+          <textarea matInput rows="3" formControlName="specialRequests"></textarea>
+        </mat-form-field>
+        <mat-checkbox formControlName="vip" class="wide">VIP guest</mat-checkbox>
+      </div>
+      <div class="form-actions">
+        <button mat-flat-button type="submit" [disabled]="saving()">{{ id() ? 'Save changes' : 'Add guest' }}</button>
+      </div>
+    </form>
+  </mat-card>
+}
