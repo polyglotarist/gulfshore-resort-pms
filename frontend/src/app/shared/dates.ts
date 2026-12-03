@@ -15,3 +15,13 @@ export function nights(checkIn: Date, checkOut: Date): number {
   const utc = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   return Math.round((utc(checkOut) - utc(checkIn)) / 86_400_000);
 }
+
+/** yyyy-MM-dd as a local date at midnight; null if it isn't one. */
+export function parseIsoDate(value: string | null | undefined): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+  if (!match) {
+    return null;
+  }
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return isoDate(date) === value ? date : null;
+}

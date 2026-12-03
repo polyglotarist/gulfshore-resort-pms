@@ -1,0 +1,92 @@
+@if (failed()) {
+  <p class="error" role="alert">Couldn't load this guest.</p>
+  <a mat-button routerLink="/guests"><mat-icon>arrow_back</mat-icon>All guests</a>
+} @else if (guest(); as g) {
+  <a mat-button routerLink="/guests" class="back"><mat-icon>arrow_back</mat-icon>All guests</a>
+  <h1 class="page-title">
+    {{ g.firstName }} {{ g.lastName }}
+    @if (g.vip) {
+      <span class="vip">VIP</span>
+    }
+  </h1>
+  <p class="page-subtitle">{{ g.email }}</p>
+
+  <div class="profile">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Profile</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (g.anonymised) {
+          <p class="anonymised"><mat-icon>visibility_off</mat-icon>This guest's personal data was erased.</p>
+        } @else {
+          <dl class="facts">
+            <dt>Phone</dt><dd>{{ g.phone || '—' }}</dd>
+            <dt>Country</dt><dd>{{ g.nationality || '—' }}</dd>
+            <dt>Born</dt><dd>{{ g.dateOfBirth ? (g.dateOfBirth | date: 'mediumDate') : '—' }}</dd>
+            <dt>Pillow</dt><dd>{{ g.preferredPillow || '—' }}</dd>
+            <dt>Allergies</dt><dd>{{ g.allergies || 'None noted' }}</dd>
+            <dt>Requests</dt><dd>{{ g.specialRequests || '—' }}</dd>
+          </dl>
+        }
+      </mat-card-content>
+      @if (!g.anonymised) {
+        <div class="card-actions">
+          <a mat-stroked-button [routerLink]="['/guests', g.id, 'edit']"><mat-icon>edit</mat-icon>Edit</a>
+          @if (canAnonymise) {
+            <button mat-button (click)="anonymise(g)"><mat-icon>person_remove</mat-icon>Anonymise</button>
+          }
+        </div>
+      }
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Stays</mat-card-title>
+        <span class="spacer"></span>
+      </mat-card-header>
+      @if (canBook && !g.anonymised) {
+        <div class="card-actions">
+          <a mat-flat-button routerLink="/book" [queryParams]="{ guestId: g.id }"><mat-icon>add</mat-icon>New booking</a>
+        </div>
+      }
+      @if (!stays()) {
+        <mat-spinner diameter="32" />
+      } @else {
+        <table mat-table [dataSource]="stays()!">
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef>Confirmation</th>
+            <td mat-cell *matCellDef="let r"><a [routerLink]="['/reservations', r.id]">{{ r.confirmationCode }}</a></td>
+          </ng-container>
+          <ng-container matColumnDef="dates">
+            <th mat-header-cell *matHeaderCellDef>Stay</th>
+            <td mat-cell *matCellDef="let r">{{ r.checkIn | date: 'MMM d' }} – {{ r.checkOut | date: 'MMM d, y' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="room">
+            <th mat-header-cell *matHeaderCellDef>Room</th>
+            <td mat-cell *matCellDef="let r">{{ r.roomNumber }} · {{ r.roomTypeCode }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let r"><span class="status-pill" [class]="statusOf(r).css">{{ statusOf(r).label }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="total">
+            <th mat-header-cell *matHeaderCellDef class="money">Room total</th>
+            <td mat-cell *matCellDef="let r" class="money">{{ r.totalAmount | currency: 'USD' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let r">
+              @if (canBook && r.status === 'CONFIRMED') {
+                <button mat-button (click)="cancel(r)" [attr.aria-label]="'Cancel ' + r.confirmationCode">Cancel</button>
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let r; columns: columns"></tr>
+          <tr class="mat-row" *matNoDataRow><td class="empty" [attr.colspan]="columns.length">No stays yet.</td></tr>
+        </table>
+      }
+    </mat-card>
+  </div>
+} @else {
+  <mat-spinner diameter="40" />
+}

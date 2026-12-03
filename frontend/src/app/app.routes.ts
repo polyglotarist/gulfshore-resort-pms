@@ -22,6 +22,31 @@ export const routes: Routes = [
         loadComponent: () => import('./availability/availability').then((m) => m.Availability),
       },
       {
+        path: 'guests',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/guests') },
+        children: [
+          { path: '', title: 'Guests · Gulfshore', loadComponent: () => import('./guests/guest-list').then((m) => m.GuestList) },
+          { path: 'new', title: 'New guest · Gulfshore', loadComponent: () => import('./guests/guest-form').then((m) => m.GuestForm) },
+          { path: ':id', title: 'Guest · Gulfshore', loadComponent: () => import('./guests/guest-detail').then((m) => m.GuestDetail) },
+          { path: ':id/edit', title: 'Edit guest · Gulfshore', loadComponent: () => import('./guests/guest-form').then((m) => m.GuestForm) },
+        ],
+      },
+      {
+        path: 'book',
+        title: 'New booking · Gulfshore',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/book') },
+        loadComponent: () => import('./booking/booking').then((m) => m.Booking),
+      },
+      {
+        path: 'reservations/:id',
+        title: 'Reservation · Gulfshore',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/guests') },
+        loadComponent: () => import('./reservations/reservation-detail').then((m) => m.ReservationDetail),
+      },
+      {
         path: 'rooms',
         title: 'Rooms · Gulfshore',
         canActivate: [roleGuard],

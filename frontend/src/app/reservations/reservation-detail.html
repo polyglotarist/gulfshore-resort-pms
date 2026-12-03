@@ -1,0 +1,55 @@
+@if (failed()) {
+  <p class="error" role="alert">Couldn't load this reservation.</p>
+} @else if (reservation(); as r) {
+  <a mat-button [routerLink]="['/guests', r.guestId]"><mat-icon>arrow_back</mat-icon>{{ r.guestName }}</a>
+  <div class="heading">
+    <div>
+      <h1 class="page-title">
+        {{ r.confirmationCode }}
+        <span class="status-pill" [class]="status[r.status].css">{{ status[r.status].label }}</span>
+      </h1>
+      <p class="page-subtitle">{{ r.guestName }} · {{ r.guestEmail }}</p>
+    </div>
+    @if (canCancel && r.status === 'CONFIRMED') {
+      <button mat-stroked-button class="cancel" (click)="cancel()"><mat-icon>event_busy</mat-icon>Cancel reservation</button>
+    }
+  </div>
+
+  <div class="cards">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Stay</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <dl>
+          <dt>Check-in</dt><dd>{{ r.checkIn | date: 'EEEE, MMM d, y' }}</dd>
+          <dt>Check-out</dt><dd>{{ r.checkOut | date: 'EEEE, MMM d, y' }}</dd>
+          <dt>Nights</dt><dd>{{ nightCount() }}</dd>
+          <dt>Room</dt><dd>{{ r.roomNumber }} · {{ r.roomTypeCode }}</dd>
+          <dt>Party</dt><dd>{{ r.adults }} {{ r.adults === 1 ? 'adult' : 'adults' }}@if (r.children) {, {{ r.children }} {{ r.children === 1 ? 'child' : 'children' }}}</dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Rate</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <dl>
+          <dt>Plan</dt><dd>{{ ratePlan(r.ratePlan).label }}</dd>
+          <dt>Nightly</dt><dd>{{ r.nightlyRate | currency: 'USD' }}</dd>
+          <dt>Room total</dt><dd class="strong">{{ r.totalAmount | currency: 'USD' }}</dd>
+          @if (r.status === 'CANCELLED') {
+            <dt>Cancellation fee</dt><dd>{{ (r.cancellationFee ?? 0) | currency: 'USD' }}</dd>
+          } @else if (r.status === 'CONFIRMED') {
+            <dt>Cancellation</dt>
+            <dd>
+              @if (!ratePlan(r.ratePlan).refundable) { Non-refundable: one night is charged }
+              @else if (feeNow() > 0) { Late: one night ({{ feeNow() | currency: 'USD' }}) is charged }
+              @else { Free until {{ freeUntil() | date: 'EEE MMM d, h:mm a' }} }
+            </dd>
+          }
+        </dl>
+      </mat-card-content>
+    </mat-card>
+  </div>
+} @else {
+  <mat-spinner diameter="40" />
+}

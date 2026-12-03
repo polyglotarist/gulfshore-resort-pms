@@ -48,6 +48,9 @@
               <span>{{ subtotal(r.type) | currency: 'USD' }}</span>
               <small>room only for {{ s.nights }} {{ s.nights === 1 ? 'night' : 'nights' }}, before {{ taxRate * 100 }}% tax</small>
             </div>
+            @if (canBook) {
+              <a mat-stroked-button class="book" routerLink="/book" [queryParams]="bookParams(r.type)">Book {{ r.type.name }}</a>
+            }
           }
         </mat-card-content>
       </mat-card>

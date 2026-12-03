@@ -1,0 +1,122 @@
+<h1 class="page-title">New booking</h1>
+<p class="page-subtitle">The system picks the room; you choose the type and rate</p>
+
+<div class="layout">
+  <div class="steps">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title><span class="step">1</span>Guest</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (guest(); as g) {
+          <div class="chosen">
+            <mat-icon>person</mat-icon>
+            <div>
+              <strong>{{ g.firstName }} {{ g.lastName }}</strong>@if (g.vip) { <span class="vip">VIP</span> }
+              <div class="muted">{{ g.email }}</div>
+            </div>
+            <button mat-button (click)="guest.set(null)">Change</button>
+          </div>
+        } @else {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+            <mat-icon matPrefix>search</mat-icon>
+            <mat-label>Find a guest by name or email</mat-label>
+            <input matInput [value]="guestQuery()" (input)="onGuestQuery($any($event.target).value)" [matAutocomplete]="auto" />
+            <mat-autocomplete #auto="matAutocomplete" [displayWith]="guestLabel" (optionSelected)="pickGuest($event)">
+              @for (g of guestMatches(); track g.id) {
+                <mat-option [value]="g">{{ g.firstName }} {{ g.lastName }} <span class="muted">· {{ g.email }}</span></mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+          <p class="muted">Not on file? <a routerLink="/guests/new" [queryParams]="{ returnTo: 'book' }">Add a new guest</a></p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title><span class="step">2</span>Stay</mat-card-title></mat-card-header>
+      <mat-card-content class="stay">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Dates</mat-label>
+          <mat-date-range-input [rangePicker]="picker" [min]="today">
+            <input matStartDate placeholder="Check-in" [ngModel]="arrive()" (ngModelChange)="arrive.set($event); stayChanged()" />
+            <input matEndDate placeholder="Check-out" [ngModel]="depart()" (ngModelChange)="depart.set($event); stayChanged()" />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconSuffix [for]="picker" />
+          <mat-date-range-picker #picker />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="count">
+          <mat-label>Adults</mat-label>
+          <input matInput type="number" min="1" max="6" [ngModel]="adultCount()" (ngModelChange)="adultCount.set(+$event); stayChanged()" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="count">
+          <mat-label>Children</mat-label>
+          <input matInput type="number" min="0" max="5" [ngModel]="childCount()" (ngModelChange)="childCount.set(+$event); stayChanged()" />
+        </mat-form-field>
+        <span class="muted">{{ nightCount() > 0 ? nightCount() + (nightCount() === 1 ? ' night' : ' nights') : 'Check-out must be after check-in' }}</span>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title><span class="step">3</span>Room type</mat-card-title></mat-card-header>
+      @if (checking()) { <mat-progress-bar mode="indeterminate" /> }
+      <mat-card-content>
+        <mat-radio-group class="options" [value]="typeId()" (change)="typeId.set($event.value)" aria-label="Room type">
+          @for (t of types(); track t.id) {
+            <mat-radio-button [value]="t.id" [disabled]="!free()[t.id]" [attr.data-type]="t.code">
+              <span class="option">
+                <strong>{{ t.name }}</strong>
+                <span class="muted">Sleeps {{ t.maxOccupancy }} · from {{ t.baseRate | currency: 'USD' }} a night</span>
+                <span class="availability">
+                  @if (free()[t.id] === null) { Too small for {{ party() }} }
+                  @else if (free()[t.id] === 0) { Sold out }
+                  @else if (free()[t.id] !== undefined) { {{ free()[t.id] }} free }
+                </span>
+              </span>
+            </mat-radio-button>
+          }
+        </mat-radio-group>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title><span class="step">4</span>Rate</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <mat-radio-group class="options" [value]="plan()" (change)="plan.set($event.value)" aria-label="Rate plan">
+          @for (p of ratePlans; track p.plan) {
+            <mat-radio-button [value]="p.plan" [attr.data-plan]="p.plan">
+              <span class="option">
+                <strong>{{ p.label }}</strong>
+                <span class="muted">{{ p.description }}</span>
+                @if (selectedType()) { <span class="availability">{{ planTotal(p.plan) | currency: 'USD' }}</span> }
+              </span>
+            </mat-radio-button>
+          }
+        </mat-radio-group>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <mat-card appearance="outlined" class="summary">
+    <mat-card-header><mat-card-title>Summary</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <dl>
+        <dt>Guest</dt><dd>{{ guest() ? guestLabel(guest()) : '—' }}</dd>
+        <dt>Stay</dt>
+        <dd>
+          @if (nightCount() > 0) { {{ arrive() | date: 'EEE MMM d' }} – {{ depart() | date: 'EEE MMM d' }} } @else { — }
+        </dd>
+        <dt>Party</dt><dd>{{ adultCount() }} {{ adultCount() === 1 ? 'adult' : 'adults' }}@if (childCount()) {, {{ childCount() }} {{ childCount() === 1 ? 'child' : 'children' }}}</dd>
+        <dt>Room</dt><dd>{{ selectedType()?.name ?? '—' }}</dd>
+        @if (selectedType()) {
+          <dt>Nightly</dt><dd>{{ nightly() | currency: 'USD' }}</dd>
+        }
+      </dl>
+      <div class="total">
+        <span>{{ roomTotal() | currency: 'USD' }}</span>
+        <small>room for {{ nightCount() }} {{ nightCount() === 1 ? 'night' : 'nights' }}, plus {{ taxRate * 100 }}% tax at checkout</small>
+      </div>
+      <button mat-flat-button class="book" [disabled]="!canBook()" (click)="book()">
+        <mat-icon>event_available</mat-icon>{{ saving() ? 'Booking…' : 'Confirm booking' }}
+      </button>
+    </mat-card-content>
+  </mat-card>
+</div>
