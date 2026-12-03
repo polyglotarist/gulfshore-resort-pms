@@ -41,3 +41,19 @@ export interface Room {
   roomTypeCode: string;
   roomTypeName: string;
 }
+
+export interface RoomType {
+  id: number;
+  code: string;
+  name: string;
+  maxOccupancy: number;
+  baseRate: number;
+  description: string | null;
+}
+
+export interface CreateRoomRequest {
+  number: string;
+  floor: number;
+  viewType: string;
+  roomTypeId: number;
+}

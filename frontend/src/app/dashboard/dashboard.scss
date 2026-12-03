@@ -1,3 +1,5 @@
+@use 'app/shared/status';
+
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -37,10 +39,6 @@
   }
 }
 
-.clean { --accent: var(--gs-clean); --tile: var(--gs-clean-bg); }
-.occupied { --accent: var(--gs-occupied); --tile: var(--gs-occupied-bg); }
-.dirty { --accent: var(--gs-dirty); --tile: var(--gs-dirty-bg); }
-.ooo { --accent: var(--gs-ooo); --tile: var(--gs-ooo-bg); }
 
 .legend {
   display: flex;

@@ -1,0 +1,96 @@
+<div class="heading">
+  <div>
+    <h1 class="page-title">Rooms</h1>
+    <p class="page-subtitle">All rooms, their type and current status</p>
+  </div>
+  @if (canManage && rooms()) {
+    <button mat-flat-button (click)="addRoom()"><mat-icon>add</mat-icon>Add room</button>
+  }
+</div>
+
+@if (failed()) {
+  <p class="error" role="alert">Couldn't load the rooms. Try refreshing the page.</p>
+} @else if (!rooms()) {
+  <mat-spinner diameter="40" />
+} @else {
+  <mat-card appearance="outlined">
+    <div class="filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label>Room number or type</mat-label>
+        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Room type</mat-label>
+        <mat-select [value]="typeCode()" (valueChange)="typeCode.set($event)">
+          <mat-option value="ALL">All types</mat-option>
+          @for (t of types(); track t.id) {
+            <mat-option [value]="t.code">{{ t.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-button-toggle-group [value]="status()" (change)="status.set($event.value)" aria-label="Filter by status" hideSingleSelectionIndicator>
+        <mat-button-toggle value="ALL">All · {{ rooms()!.length }}</mat-button-toggle>
+        @for (s of statuses; track s.status) {
+          <mat-button-toggle [value]="s.status">{{ s.label }} · {{ countFor()[s.status] ?? 0 }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+
+    <table mat-table [dataSource]="filtered()">
+      <ng-container matColumnDef="number">
+        <th mat-header-cell *matHeaderCellDef>Room</th>
+        <td mat-cell *matCellDef="let room" class="number">{{ room.number }}</td>
+      </ng-container>
+      <ng-container matColumnDef="floor">
+        <th mat-header-cell *matHeaderCellDef>Floor</th>
+        <td mat-cell *matCellDef="let room">{{ room.floor }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>Type</th>
+        <td mat-cell *matCellDef="let room">{{ room.roomTypeName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="view">
+        <th mat-header-cell *matHeaderCellDef>View</th>
+        <td mat-cell *matCellDef="let room" class="view">{{ room.viewType?.toLowerCase() }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let room">
+          <span class="status-pill" [class]="statusInfo(room.status).css">
+            <mat-icon>{{ statusInfo(room.status).icon }}</mat-icon>{{ statusInfo(room.status).label }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let room" class="actions">
+          @if (canManage) {
+            <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'Change status of room ' + room.number">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              @if (room.status === 'OUT_OF_ORDER') {
+                <button mat-menu-item (click)="setStatus(room, 'VACANT_DIRTY')">
+                  <mat-icon>build_circle</mat-icon>Back in service (needs inspection)
+                </button>
+              } @else {
+                <button mat-menu-item (click)="setStatus(room, 'OUT_OF_ORDER')" [disabled]="room.status === 'OCCUPIED'">
+                  <mat-icon>build</mat-icon>Take out of order
+                </button>
+              }
+            </mat-menu>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="empty" [attr.colspan]="columns.length">
+          No rooms match. <button mat-button (click)="clearFilters()">Clear filters</button>
+        </td>
+      </tr>
+    </table>
+  </mat-card>
+}
