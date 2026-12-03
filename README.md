@@ -116,7 +116,10 @@ frontend/src/app/
 ├── login/         # Staff login (demo logins on localhost)
 ├── dashboard/     # Room status and occupancy
 ├── rooms/         # Room list, out of order, add a room
-└── availability/  # Free rooms per type for a stay
+├── availability/  # Free rooms per type for a stay
+├── guests/        # Guest search, profile and stays, create and edit
+├── booking/       # New booking: guest, stay, room type, rate
+└── reservations/  # Reservation page and cancellation
 ```
 
 ## Progress
@@ -140,7 +143,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 15 – Room service and restaurant
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
-- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout, dashboard, rooms and availability done; reservations next
+- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout, dashboard, rooms, availability, guests and booking done; front desk next
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention
