@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -29,6 +30,8 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class StaffServiceImpl implements StaffService {
+
+    static final Duration MAX_SHIFT = Duration.ofHours(16);
 
     private final EmployeeRepository employeeRepository;
     private final ShiftRepository shiftRepository;
@@ -73,23 +76,29 @@ public class StaffServiceImpl implements StaffService {
     @Override
     @Transactional
     public ShiftResponse addShift(ShiftRequest request) {
-        if (!request.endTime().isAfter(request.startTime())) {
-            throw new BusinessRuleException("A shift must end after it starts");
+        Shift shift = new Shift();
+        shift.setShiftDate(request.date());
+        shift.setStartTime(request.startTime());
+        shift.setEndTime(request.endTime());
+        shift.setNotes(request.notes());
+        if (request.endTime().equals(request.startTime())) {
+            throw new BusinessRuleException("A shift must end at a different time than it starts");
+        }
+        if (Duration.between(shift.startsAt(), shift.endsAt()).compareTo(MAX_SHIFT) > 0) {
+            throw new BusinessRuleException("A shift can't be longer than " + MAX_SHIFT.toHours() + " hours");
         }
         Employee employee = findEmployee(request.employeeId());
         if (!employee.isActive()) {
             throw new BusinessRuleException("Inactive employees can't be rostered");
         }
-        if (shiftRepository.existsOverlapping(employee.getId(), request.date(),
-                request.startTime(), request.endTime())) {
+        // The day before is included because last night's shift can run into this morning
+        boolean overlaps = shiftRepository.findByEmployeeIdAndShiftDateBetweenOrderByShiftDateAscStartTimeAsc(
+                        employee.getId(), request.date().minusDays(1), request.date().plusDays(1))
+                .stream().anyMatch(shift::overlaps);
+        if (overlaps) {
             throw new BusinessRuleException("The employee already has an overlapping shift");
         }
-        Shift shift = new Shift();
         shift.setEmployee(employee);
-        shift.setShiftDate(request.date());
-        shift.setStartTime(request.startTime());
-        shift.setEndTime(request.endTime());
-        shift.setNotes(request.notes());
         return staffMapper.toResponse(shiftRepository.save(shift));
     }
 

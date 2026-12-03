@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,32 +50,91 @@ class StaffServiceImplTest {
         return e;
     }
 
+    private static final LocalDate DAY = LocalDate.now().plusDays(1);
+
     private ShiftRequest shift(String start, String end) {
-        return new ShiftRequest(1L, LocalDate.now().plusDays(1), LocalTime.parse(start), LocalTime.parse(end), null);
+        return new ShiftRequest(1L, DAY, LocalTime.parse(start), LocalTime.parse(end), null);
+    }
+
+    private Shift existing(LocalDate date, String start, String end) {
+        Shift s = new Shift();
+        s.setEmployee(marisol());
+        s.setShiftDate(date);
+        s.setStartTime(LocalTime.parse(start));
+        s.setEndTime(LocalTime.parse(end));
+        return s;
+    }
+
+    private void rostered(Shift... shifts) {
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(marisol()));
+        when(shiftRepository.findByEmployeeIdAndShiftDateBetweenOrderByShiftDateAscStartTimeAsc(1L, DAY.minusDays(1), DAY.plusDays(1)))
+                .thenReturn(List.of(shifts));
     }
 
     @Test
     void addShift_valid_saves() {
-        when(employeeRepository.findById(1L)).thenReturn(Optional.of(marisol()));
-        when(shiftRepository.existsOverlapping(any(), any(), any(), any())).thenReturn(false);
+        rostered();
         when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ShiftResponse response = service.addShift(shift("07:00", "15:00"));
 
         assertThat(response.employeeName()).isEqualTo("Marisol Reyes");
         assertThat(response.startTime()).isEqualTo(LocalTime.of(7, 0));
+        assertThat(response.endsNextDay()).isFalse();
     }
 
     @Test
-    void addShift_endingBeforeStart_throws() {
-        assertThatThrownBy(() -> service.addShift(shift("15:00", "07:00")))
+    void addShift_endingWhenItStarts_throws() {
+        assertThatThrownBy(() -> service.addShift(shift("07:00", "07:00")))
+                .isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void addShift_overnight_endsTheNextDay() {
+        rostered();
+        when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ShiftResponse response = service.addShift(shift("23:00", "07:00"));
+
+        assertThat(response.endsNextDay()).isTrue();
+        assertThat(response.date()).isEqualTo(DAY);
+    }
+
+    @Test
+    void addShift_longerThan16Hours_throws() {
+        assertThatThrownBy(() -> service.addShift(shift("07:00", "06:00")))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("16 hours");
+    }
+
+    @Test
+    void addShift_overlappingLastNightsOvernightShift_throws() {
+        rostered(existing(DAY.minusDays(1), "23:00", "07:00"));
+
+        assertThatThrownBy(() -> service.addShift(shift("06:00", "10:00")))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("overlapping");
+    }
+
+    @Test
+    void addShift_startingAsLastNightsShiftEnds_isAllowed() {
+        rostered(existing(DAY.minusDays(1), "23:00", "07:00"));
+        when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.addShift(shift("07:00", "15:00")).startTime()).isEqualTo(LocalTime.of(7, 0));
+    }
+
+    @Test
+    void addShift_overnightRunningIntoTomorrowsShift_throws() {
+        rostered(existing(DAY.plusDays(1), "06:00", "14:00"));
+
+        assertThatThrownBy(() -> service.addShift(shift("22:00", "07:00")))
                 .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
     void addShift_overlapping_throws() {
-        when(employeeRepository.findById(1L)).thenReturn(Optional.of(marisol()));
-        when(shiftRepository.existsOverlapping(any(), any(), any(), any())).thenReturn(true);
+        rostered(existing(DAY, "07:00", "15:00"));
 
         assertThatThrownBy(() -> service.addShift(shift("07:00", "15:00")))
                 .isInstanceOf(BusinessRuleException.class)
