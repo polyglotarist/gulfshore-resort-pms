@@ -105,7 +105,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 13 – Staff
 - [x] Step 14 – Housekeeping
 - [x] Step 15 – Room service and restaurant
-- [ ] Step 16 – End-to-end tests
+- [x] Step 16 – End-to-end tests
 - [ ] Step 17 – Production Docker image
 - [ ] Step 25 – Angular front end *(Gulfshore addition)*
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
