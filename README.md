@@ -19,7 +19,7 @@ A property management system for **Gulfshore Resort**, a fictional beachfront re
 | API docs | Swagger UI via springdoc-openapi 3 |
 | Mapping | MapStruct + Lombok |
 | Security | Spring Security with JWT (OAuth2 Resource Server) |
-| Front end | Angular (planned) |
+| Front end | Angular 22 (standalone components, signals), Angular Material 3, Vitest |
 | Testing | JUnit 5, Mockito, AssertJ, Testcontainers, REST Assured, JaCoCo (≥ 80% coverage) |
 | Containers | Docker, Docker Compose |
 | CI | GitHub Actions |
@@ -27,6 +27,7 @@ A property management system for **Gulfshore Resort**, a fictional beachfront re
 ## Prerequisites
 
 - JDK 21 (Amazon Corretto recommended)
+- Node 24 for the front end (`frontend/.nvmrc`; `nvm use` picks it up)
 - Docker Desktop
 - Git
 - IntelliJ IDEA (Community Edition works) and DBeaver for database inspection
@@ -43,7 +44,7 @@ Run everything in Docker (app + database), e.g. for a demo:
 
 ```bash
 cp .env.example .env              # then set POSTGRES_PASSWORD and APP_JWT_SECRET
-docker compose up -d --build      # app + database at http://localhost:8081/swagger-ui.html
+docker compose up -d --build      # the Angular app at http://localhost:8081, API docs at /swagger-ui.html
 docker compose stop app           # back to running the app from the IDE
 ```
 
@@ -53,6 +54,17 @@ Or, for day-to-day coding, only the database in Docker and the app from the IDE:
 docker compose up -d postgres     # start PostgreSQL 16 on port 5434
 ./mvnw spring-boot:run            # Flyway creates and seeds the tables; app on :8081
 ```
+
+Front end, with live reload, against the backend on :8081:
+
+```bash
+cd frontend
+nvm use && npm ci
+npm start                         # http://localhost:4200; /api calls are proxied to :8081
+npm test                          # unit tests (Vitest)
+```
+
+The Docker image builds the Angular app and Spring Boot serves it from the same port as the API.
 
 Dev logins: `<role>@gulfshore.test` / `Admin123!` (admin, manager, receptionist, housekeeper, concierge, fnb_staff, spa_staff, guest).
 
@@ -95,6 +107,14 @@ src/main/java/com/gulfshore/pms/
 │   └── impl/      # Service implementations
 ├── util/          # Helpers
 └── integration/   # Mock payment, key-card and channel-manager services
+
+frontend/src/app/
+├── core/api/      # API types, services, error interceptor
+├── core/auth/     # Login token, bearer interceptor, guards, roles
+├── core/nav.ts    # Side menu, with the roles allowed on each screen
+├── layout/        # Toolbar + role-filtered side menu
+├── login/         # Staff login (demo logins on localhost)
+└── dashboard/     # Room status and occupancy
 ```
 
 ## Progress
@@ -118,7 +138,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 15 – Room service and restaurant
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
-- [ ] Step 25 – Angular front end *(Gulfshore addition)*
+- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout and room dashboard done; screens per module next
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention
