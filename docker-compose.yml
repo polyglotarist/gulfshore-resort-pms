@@ -17,5 +17,20 @@ services:
       timeout: 5s
       retries: 10
 
+  app:
+    build: .
+    container_name: gulfshore-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_PORT: 8080          # inside the container; .env's 8081 is for running from the IDE
+      POSTGRES_HOST: postgres    # the service name on Docker's network, not localhost
+      POSTGRES_PORT: 5432        # the port inside Docker's network, not the 5434 mapped on the Mac
+    ports:
+      - "${SERVER_PORT:-8081}:8080"
+
 volumes:
   pgdata:
