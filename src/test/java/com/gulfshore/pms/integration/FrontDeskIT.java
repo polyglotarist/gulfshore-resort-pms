@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -104,6 +105,33 @@ class FrontDeskIT {
 
         send(post("/api/v1/front-desk/check-in/" + JsonPath.read(reservation, "$.id")))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void board_followsAStay_fromArrivalToInHouseToDeparture() throws Exception {
+        LocalDate today = LocalDate.now();
+        String reservation = book(GULF_VIEW_KING, today, 2, 0);
+        int id = JsonPath.read(reservation, "$.id");
+        String arrival = "$.arrivals[?(@.reservation.id == " + id + ")]";
+        String inHouse = "$.inHouse[?(@.reservation.id == " + id + ")]";
+        String departure = "$.departures[?(@.reservation.id == " + id + ")]";
+
+        send(get("/api/v1/front-desk/board"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value(today.toString()))
+                .andExpect(jsonPath(arrival + ".roomStatus").value(contains("VACANT_CLEAN")))
+                .andExpect(jsonPath(inHouse).isEmpty());
+
+        send(post("/api/v1/front-desk/check-in/" + id)).andExpect(status().isOk());
+
+        send(get("/api/v1/front-desk/board"))
+                .andExpect(jsonPath(arrival).isEmpty())
+                .andExpect(jsonPath(inHouse + ".roomStatus").value(contains("OCCUPIED")))
+                .andExpect(jsonPath(departure).isEmpty());
+        // the stay is 2 nights: on check-out day it is a departure, no longer in house
+        send(get("/api/v1/front-desk/board?date=" + today.plusDays(2)))
+                .andExpect(jsonPath(departure + ".reservation.status").value(contains("CHECKED_IN")))
+                .andExpect(jsonPath(inHouse).isEmpty());
     }
 
     private List<Integer> freeRooms(int roomTypeId, LocalDate in) throws Exception {

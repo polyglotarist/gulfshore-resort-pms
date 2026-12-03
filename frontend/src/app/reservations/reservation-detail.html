@@ -10,9 +10,12 @@
       </h1>
       <p class="page-subtitle">{{ r.guestName }} · {{ r.guestEmail }}</p>
     </div>
+    <div class="buttons">
+    <a mat-stroked-button [routerLink]="['/reservations', r.id, 'folio']"><mat-icon>receipt_long</mat-icon>Folio</a>
     @if (canCancel && r.status === 'CONFIRMED') {
       <button mat-stroked-button class="cancel" (click)="cancel()"><mat-icon>event_busy</mat-icon>Cancel reservation</button>
     }
+    </div>
   </div>
 
   <div class="cards">

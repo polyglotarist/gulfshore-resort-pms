@@ -11,6 +11,7 @@ export interface NavItem {
 /** The side menu. Each screen lists the roles that may open it, matching the API's @PreAuthorize rules. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', icon: 'space_dashboard', path: '/', roles: STAFF },
+  { label: 'Front desk', icon: 'concierge', path: '/front-desk', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST'] },
   { label: 'New booking', icon: 'add_circle', path: '/book', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST'] },
   { label: 'Guests', icon: 'groups', path: '/guests', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'CONCIERGE'] },
   { label: 'Availability', icon: 'event_available', path: '/availability', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'CONCIERGE'] },

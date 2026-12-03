@@ -108,3 +108,66 @@ export interface CreateReservationRequest {
   children: number;
   ratePlan: RatePlan;
 }
+
+export interface BoardEntry {
+  reservation: Reservation;
+  roomStatus: RoomStatus;
+}
+
+export interface FrontDeskBoard {
+  date: string;
+  arrivals: BoardEntry[];
+  departures: BoardEntry[];
+  inHouse: BoardEntry[];
+}
+
+export interface CheckInResponse {
+  reservation: Reservation;
+  keyCardCode: string;
+}
+
+export type ChargeOutlet = 'ROOM' | 'ROOM_SERVICE' | 'RESTAURANT' | 'SPA' | 'MINIBAR' | 'PENALTY' | 'OTHER';
+export type PaymentMethod = 'CARD' | 'CASH';
+
+export interface Charge {
+  id: number;
+  outlet: ChargeOutlet;
+  description: string;
+  amount: number;
+  taxAmount: number;
+  postedAt: string;
+}
+
+export interface Payment {
+  id: number;
+  method: PaymentMethod;
+  amount: number;
+  transactionRef: string;
+  paidAt: string;
+}
+
+export interface Folio {
+  id: number;
+  reservationId: number;
+  confirmationCode: string;
+  status: 'OPEN' | 'SETTLED';
+  currency: string;
+  charges: Charge[];
+  payments: Payment[];
+  totalCharges: number;
+  totalPaid: number;
+  balance: number;
+}
+
+export interface PostChargeRequest {
+  outlet: ChargeOutlet;
+  description: string;
+  amount: number;
+}
+
+export interface PaymentRequest {
+  method: PaymentMethod;
+  amount: number;
+  /** For CARD: a token from the payment gateway (the mock gateway accepts tok_visa and declines tok_decline). */
+  cardToken?: string;
+}

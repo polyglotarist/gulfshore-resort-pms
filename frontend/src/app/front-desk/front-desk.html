@@ -1,0 +1,68 @@
+<div class="heading">
+  <div>
+    <h1 class="page-title">Front desk</h1>
+    <p class="page-subtitle">{{ day() | date: 'EEEE, MMMM d, y' }}@if (!isToday()) { · viewing only, check-in and check-out happen today }</p>
+  </div>
+  <div class="day-nav">
+    <button mat-icon-button (click)="shift(-1)" aria-label="Previous day"><mat-icon>chevron_left</mat-icon></button>
+    <button mat-stroked-button (click)="goToday()" [disabled]="isToday()">Today</button>
+    <button mat-icon-button (click)="shift(1)" aria-label="Next day"><mat-icon>chevron_right</mat-icon></button>
+    <button mat-icon-button (click)="load()" aria-label="Refresh"><mat-icon>refresh</mat-icon></button>
+  </div>
+</div>
+
+@if (failed()) {
+  <p class="error" role="alert">Couldn't load the front desk board.</p>
+}
+
+<mat-card appearance="outlined" class="board">
+  @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+  <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+    @for (tab of tabs; track tab.key) {
+      <mat-tab>
+        <ng-template mat-tab-label>{{ tab.label }} <span class="count" [attr.data-tab]="tab.key">{{ entries(tab.key).length }}</span></ng-template>
+        <ul class="rows">
+          @for (e of entries(tab.key); track e.reservation.id) {
+            <li class="row" [attr.data-id]="e.reservation.id">
+              <span class="room status-pill" [class]="statusInfo(e.roomStatus).css" [matTooltip]="statusInfo(e.roomStatus).label">
+                <mat-icon>{{ statusInfo(e.roomStatus).icon }}</mat-icon>{{ e.reservation.roomNumber }}
+              </span>
+              <div class="who">
+                <a [routerLink]="['/reservations', e.reservation.id]" class="name">{{ e.reservation.guestName }}</a>
+                <span class="muted">
+                  {{ e.reservation.confirmationCode }} · {{ e.reservation.roomTypeCode }} ·
+                  {{ e.reservation.checkIn | date: 'MMM d' }} – {{ e.reservation.checkOut | date: 'MMM d' }} ({{ nightsOf(e.reservation) }}n) ·
+                  {{ e.reservation.adults + e.reservation.children }} guests
+                </span>
+                @if (tab.key === 'departures' && overdue(e.reservation)) {
+                  <span class="overdue">Overdue: was due {{ e.reservation.checkOut | date: 'MMM d' }}</span>
+                }
+              </div>
+              <div class="actions">
+                @switch (tab.key) {
+                  @case ('arrivals') {
+                    <button mat-button (click)="changeRoom(e)">Change room</button>
+                    <span [matTooltip]="blocker(e) ?? ''">
+                      <button mat-flat-button class="check-in" (click)="checkIn(e)" [disabled]="!!blocker(e) || busy() === e.reservation.id">
+                        <mat-icon>login</mat-icon>Check in
+                      </button>
+                    </span>
+                  }
+                  @case ('departures') {
+                    <a mat-flat-button class="check-out" [routerLink]="['/reservations', e.reservation.id, 'folio']"><mat-icon>receipt_long</mat-icon>Settle &amp; check out</a>
+                  }
+                  @case ('inHouse') {
+                    <button mat-button (click)="changeRoom(e)" [disabled]="!isToday()">Change room</button>
+                    <a mat-stroked-button [routerLink]="['/reservations', e.reservation.id, 'folio']"><mat-icon>receipt_long</mat-icon>Folio</a>
+                  }
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">{{ tab.empty }}</li>
+          }
+        </ul>
+      </mat-tab>
+    }
+  </mat-tab-group>
+</mat-card>

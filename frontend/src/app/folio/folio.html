@@ -1,0 +1,142 @@
+@if (failed()) {
+  <p class="error" role="alert">Couldn't load this folio.</p>
+} @else if (folio(); as f) {
+  @if (reservation()) {
+    <a mat-button [routerLink]="['/reservations', f.reservationId]"><mat-icon>arrow_back</mat-icon>Reservation {{ f.confirmationCode }}</a>
+  }
+  <div class="heading">
+    <div>
+      <h1 class="page-title">
+        Folio
+        <span class="status-pill" [class]="open() ? 'clean' : 'neutral'">{{ open() ? 'Open' : 'Settled' }}</span>
+      </h1>
+      @if (reservation(); as r) {
+        <p class="page-subtitle">
+          {{ r.guestName }} · room {{ r.roomNumber }} · {{ r.checkIn | date: 'MMM d' }} – {{ r.checkOut | date: 'MMM d' }} ·
+          <span class="status-pill" [class]="status[r.status].css">{{ status[r.status].label }}</span>
+        </p>
+      }
+    </div>
+    @if (canCheckOut()) {
+      <button mat-flat-button class="check-out" (click)="checkOut()" [disabled]="working()"><mat-icon>logout</mat-icon>Check out</button>
+    }
+  </div>
+
+  <div class="layout">
+    <div class="main">
+      <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Charges</mat-card-title></mat-card-header>
+        <table class="lines">
+          <thead><tr><th>Posted</th><th>Outlet</th><th>Description</th><th class="money">Amount</th><th class="money">Tax</th></tr></thead>
+          <tbody>
+            @for (c of f.charges; track c.id) {
+              <tr>
+                <td>{{ c.postedAt | date: 'MMM d, h:mm a' }}</td>
+                <td>{{ outletLabel[c.outlet] }}</td>
+                <td>{{ c.description }}</td>
+                <td class="money">{{ c.amount | currency: f.currency }}</td>
+                <td class="money">{{ c.taxAmount | currency: f.currency }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty">No charges yet. The room is charged at check-in.</td></tr>
+            }
+          </tbody>
+        </table>
+      </mat-card>
+
+      <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Payments</mat-card-title></mat-card-header>
+        <table class="lines">
+          <thead><tr><th>Paid</th><th>Method</th><th>Reference</th><th class="money">Amount</th></tr></thead>
+          <tbody>
+            @for (p of f.payments; track p.id) {
+              <tr>
+                <td>{{ p.paidAt | date: 'MMM d, h:mm a' }}</td>
+                <td>{{ p.method === 'CARD' ? 'Card' : 'Cash' }}</td>
+                <td><code>{{ p.transactionRef }}</code></td>
+                <td class="money">{{ p.amount | currency: f.currency }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">No payments yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </mat-card>
+    </div>
+
+    <div class="side">
+      <mat-card appearance="outlined" class="totals">
+        <dl>
+          <dt>Charges</dt><dd>{{ f.totalCharges | currency: f.currency }}</dd>
+          <dt class="sub">of which tax</dt><dd class="sub">{{ totalTax() | currency: f.currency }}</dd>
+          <dt>Paid</dt><dd>− {{ f.totalPaid | currency: f.currency }}</dd>
+        </dl>
+        <div class="balance" [class.due]="f.balance > 0">
+          <span>Balance</span>
+          <strong data-balance>{{ f.balance | currency: f.currency }}</strong>
+        </div>
+      </mat-card>
+
+      @if (open() && canTakePayment && f.balance > 0) {
+        <mat-card appearance="outlined">
+          <mat-card-header><mat-card-title>Take payment</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form [formGroup]="paymentForm" (ngSubmit)="takePayment()" class="stack" novalidate>
+              <mat-button-toggle-group formControlName="method" aria-label="Payment method" hideSingleSelectionIndicator>
+                <mat-button-toggle value="CARD"><mat-icon>credit_card</mat-icon> Card</mat-button-toggle>
+                <mat-button-toggle value="CASH"><mat-icon>payments</mat-icon> Cash</mat-button-toggle>
+              </mat-button-toggle-group>
+              @if (paymentForm.controls.method.value === 'CARD') {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Card</mat-label>
+                  <mat-select formControlName="cardToken">
+                    @for (c of testCards; track c.token) { <mat-option [value]="c.token">{{ c.label }}</mat-option> }
+                  </mat-select>
+                  <mat-hint>Mock payment gateway: no real cards</mat-hint>
+                </mat-form-field>
+              }
+              <mat-form-field appearance="outline">
+                <mat-label>Amount</mat-label>
+                <span matTextPrefix>$&nbsp;</span>
+                <input matInput type="number" step="0.01" min="0.01" formControlName="amount" />
+                @if (paymentForm.controls.amount.hasError('max')) { <mat-error>No more than the balance</mat-error> }
+                @else if (paymentForm.controls.amount.invalid) { <mat-error>Enter an amount</mat-error> }
+              </mat-form-field>
+              <button mat-flat-button type="submit" [disabled]="working()">Take payment</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (open() && canCharge) {
+        <mat-card appearance="outlined">
+          <mat-card-header><mat-card-title>Post a charge</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form [formGroup]="chargeForm" (ngSubmit)="postCharge()" class="stack" novalidate>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Outlet</mat-label>
+                <mat-select formControlName="outlet">
+                  @for (o of outlets; track o.outlet) { <mat-option [value]="o.outlet">{{ o.label }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Description</mat-label>
+                <input matInput formControlName="description" placeholder="Two mojitos" />
+                @if (chargeForm.controls.description.invalid) { <mat-error>Say what the charge is for</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Amount before tax</mat-label>
+                <span matTextPrefix>$&nbsp;</span>
+                <input matInput type="number" step="0.01" min="0.01" formControlName="amount" />
+                @if (chargeForm.controls.amount.invalid) { <mat-error>Enter an amount</mat-error> }
+              </mat-form-field>
+              <button mat-stroked-button type="submit" [disabled]="working()">Post charge</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  </div>
+} @else {
+  <mat-spinner diameter="40" />
+}
