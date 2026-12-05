@@ -65,4 +65,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @EntityGraph(attributePaths = {"guest", "room", "room.roomType"})
     List<Reservation> findByStatusAndCheckOutGreaterThanOrderByRoomNumberAsc(
             ReservationStatus status, LocalDate checkOutAfter);
+
+    /** Everyone checked in right now, departing today included. */
+    @EntityGraph(attributePaths = {"guest", "room"})
+    List<Reservation> findByStatusOrderByRoomNumberAsc(ReservationStatus status);
 }

@@ -20,6 +20,8 @@ import com.gulfshore.pms.repository.RoomServiceOrderRepository;
 import com.gulfshore.pms.repository.TableReservationRepository;
 import com.gulfshore.pms.service.FolioService;
 import com.gulfshore.pms.service.impl.DiningServiceImpl;
+import com.gulfshore.pms.entity.Guest;
+import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -170,5 +172,18 @@ class DiningServiceImplTest {
         assertThat(service.bookTable(new TableReservationRequest("Hart", 4,
                 LocalDateTime.of(2026, 12, 20, 19, 30, 42), null)).reservedAt())
                 .isEqualTo(LocalDateTime.of(2026, 12, 20, 19, 30));
+    }
+
+    @Test
+    void getInHouseGuests_listsCheckedInStaysByRoomWithoutContactDetails() {
+        Guest hart = new Guest();
+        hart.setFirstName("Amelia");
+        hart.setLastName("Hart");
+        hart.setEmail("amelia.hart@example.com");
+        reservation.setGuest(hart);
+        when(reservationRepository.findByStatusOrderByRoomNumberAsc(ReservationStatus.CHECKED_IN)).thenReturn(List.of(reservation));
+
+        assertThat(service.getInHouseGuests())
+                .containsExactly(new InHouseGuestResponse(5L, "412", "Amelia Hart"));
     }
 }

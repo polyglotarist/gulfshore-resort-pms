@@ -3,6 +3,7 @@ package com.gulfshore.pms.service.impl;
 import com.gulfshore.pms.dto.request.OrderLineRequest;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
 import com.gulfshore.pms.dto.request.TableReservationRequest;
+import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import com.gulfshore.pms.dto.response.MenuItemResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.TableReservationResponse;
@@ -150,5 +151,13 @@ public class DiningServiceImpl implements DiningService {
         return tableRepository.findByReservedAtGreaterThanEqualAndReservedAtLessThanOrderByReservedAtAsc(
                         date.atStartOfDay(), date.plusDays(1).atStartOfDay())
                 .stream().map(diningMapper::toResponse).toList();
+    }
+
+    @Override
+    public List<InHouseGuestResponse> getInHouseGuests() {
+        return reservationRepository.findByStatusOrderByRoomNumberAsc(ReservationStatus.CHECKED_IN).stream()
+                .map(r -> new InHouseGuestResponse(r.getId(), r.getRoom().getNumber(),
+                        r.getGuest().getFirstName() + " " + r.getGuest().getLastName()))
+                .toList();
     }
 }

@@ -1,0 +1,91 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Dining } from './dining';
+import { Role, RoomServiceOrder } from '../core/api/models';
+import { isoDate } from '../shared/dates';
+import { fakeToken } from '../../testing/tokens';
+
+describe('Dining', () => {
+  let http: HttpTestingController;
+
+  const order = (id: number, status: RoomServiceOrder['status'], room: string): RoomServiceOrder => ({
+    id, reservationId: id, roomNumber: room, status, notes: null, placedAt: new Date().toISOString(), deliveredAt: null,
+    lines: [{ menuItemName: 'Blackened Grouper Sandwich', quantity: 1, unitPrice: 24, lineTotal: 24 }], total: 24,
+  });
+
+  async function render(role: Role) {
+    sessionStorage.setItem('gulfshore.token', fakeToken(role));
+    TestBed.configureTestingModule({ imports: [Dining], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Dining);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
+
+  it('kitchen staff see new and preparing orders and move one along', async () => {
+    const fixture = await render('FNB_STAFF');
+    http.expectOne('/api/v1/dining/orders/open').flush([order(1, 'PLACED', '412'), order(2, 'PREPARING', '916')]);
+    http.expectOne('/api/v1/dining/menu').flush([]);
+    http.expectOne('/api/v1/dining/in-house').flush([]);
+    http.expectOne((r) => r.url === '/api/v1/dining/tables').flush([]);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('[data-column=New] .room')!.textContent).toContain('412');
+    expect(el.querySelector('[data-column=Preparing] .room')!.textContent).toContain('916');
+
+    (el.querySelector('[data-order="2"] .deliver') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/v1/dining/orders/2/status');
+    expect(req.request.body).toEqual({ status: 'DELIVERED' });
+    req.flush(order(2, 'DELIVERED', '916'));
+    await fixture.whenStable();
+    expect(el.querySelector('[data-order="2"]')).toBeNull();
+  });
+
+  it('a receptionist takes orders but never loads the kitchen queue', async () => {
+    const fixture = await render('RECEPTIONIST');
+    http.expectNone('/api/v1/dining/orders/open');
+    http.expectOne('/api/v1/dining/menu').flush([{ id: 5, name: 'Key Lime Pie', category: 'DESSERT', price: 9 }]);
+    http.expectOne('/api/v1/dining/in-house').flush([{ reservationId: 7, roomNumber: '412', guestName: 'Amelia Hart' }]);
+    http.expectOne((r) => r.url === '/api/v1/dining/tables').flush([]);
+    await fixture.whenStable();
+
+    const dining = fixture.componentInstance as unknown as {
+      change(item: { id: number }, delta: number): void; reservationId: number | null; placeOrder(): void;
+    };
+    dining.change({ id: 5 }, 1);
+    dining.change({ id: 5 }, 1);
+    dining.reservationId = 7;
+    dining.placeOrder();
+
+    const req = http.expectOne('/api/v1/dining/orders');
+    expect(req.request.body).toEqual({ reservationId: 7, lines: [{ menuItemId: 5, quantity: 2 }], notes: null });
+    req.flush(order(9, 'PLACED', '412'));
+  });
+
+  it('a concierge only books tables, for the day on screen', async () => {
+    const fixture = await render('CONCIERGE');
+    http.expectNone('/api/v1/dining/menu');
+    const day = http.expectOne((r) => r.url === '/api/v1/dining/tables');
+    expect(day.request.params.get('date')).toBe(isoDate(new Date()));
+    day.flush([]);
+
+    const dining = fixture.componentInstance as unknown as { tableName: string; tableParty: number; tableTime: string; bookTable(): void };
+    dining.tableName = 'Hart, party of 2';
+    dining.tableParty = 2;
+    dining.tableTime = '19:30';
+    dining.bookTable();
+
+    const req = http.expectOne('/api/v1/dining/tables');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ guestName: 'Hart, party of 2', partySize: 2, reservedAt: `${isoDate(new Date())}T19:30:00`, notes: null });
+    req.flush({ id: 1, guestName: 'Hart, party of 2', partySize: 2, reservedAt: `${isoDate(new Date())}T19:30:00`, notes: null });
+    http.expectOne((r) => r.url === '/api/v1/dining/tables' && r.method === 'GET').flush([]);
+  });
+});

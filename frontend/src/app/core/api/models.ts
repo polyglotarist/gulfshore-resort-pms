@@ -201,3 +201,46 @@ export interface Employee {
   email: string | null;
   active: boolean;
 }
+
+export type MenuCategory = 'BREAKFAST' | 'STARTER' | 'MAIN' | 'DESSERT' | 'DRINK';
+export type OrderStatus = 'PLACED' | 'PREPARING' | 'DELIVERED' | 'CANCELLED';
+
+export interface MenuItem {
+  id: number;
+  name: string;
+  category: MenuCategory;
+  price: number;
+}
+
+export interface OrderLine {
+  menuItemName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface RoomServiceOrder {
+  id: number;
+  reservationId: number;
+  roomNumber: string;
+  status: OrderStatus;
+  lines: OrderLine[];
+  total: number;
+  notes: string | null;
+  placedAt: string;
+  deliveredAt: string | null;
+}
+
+export interface TableBooking {
+  id: number;
+  guestName: string;
+  partySize: number;
+  reservedAt: string;
+  notes: string | null;
+}
+
+export interface InHouseGuest {
+  reservationId: number;
+  roomNumber: string;
+  guestName: string;
+}
