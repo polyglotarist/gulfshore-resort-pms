@@ -1,0 +1,138 @@
+<div class="heading">
+  <div>
+    <h1 class="page-title">Dining</h1>
+    <p class="page-subtitle">Room service and restaurant tables</p>
+  </div>
+</div>
+
+<mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+  @if (canCook) {
+    <mat-tab label="Kitchen ({{ placed().length + preparing().length }})">
+      <div class="tab-tools">
+        <span class="muted">Refreshes every 30 seconds</span>
+        <button mat-icon-button (click)="loadOrders()" aria-label="Refresh"><mat-icon>refresh</mat-icon></button>
+      </div>
+      @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+      <section class="kitchen">
+        @for (col of [{ title: 'New', list: placed() }, { title: 'Preparing', list: preparing() }]; track col.title) {
+          <div class="column" [attr.data-column]="col.title">
+            <h2>{{ col.title }} <span class="count">{{ col.list.length }}</span></h2>
+            @for (o of col.list; track o.id) {
+              <mat-card appearance="outlined" class="order" [class.late]="waited(o) >= 30" [attr.data-order]="o.id">
+                <div class="top">
+                  <span class="room">Room {{ o.roomNumber }}</span>
+                  <span class="waited"><mat-icon>schedule</mat-icon>{{ waited(o) }} min</span>
+                </div>
+                <ul class="lines">
+                  @for (l of o.lines; track $index) { <li><strong>{{ l.quantity }}×</strong> {{ l.menuItemName }}</li> }
+                </ul>
+                @if (o.notes) { <p class="notes">{{ o.notes }}</p> }
+                <div class="bottom">
+                  <span class="total">{{ o.total | currency }}</span>
+                  <span class="spacer"></span>
+                  <button mat-button (click)="move(o, 'CANCELLED')" [disabled]="busy() === o.id">Cancel</button>
+                  @if (o.status === 'PLACED') {
+                    <button mat-stroked-button class="start" (click)="move(o, 'PREPARING')" [disabled]="busy() === o.id">Start</button>
+                  } @else {
+                    <button mat-flat-button class="deliver" (click)="move(o, 'DELIVERED')" [disabled]="busy() === o.id">Delivered</button>
+                  }
+                </div>
+              </mat-card>
+            } @empty {
+              <p class="empty">None</p>
+            }
+          </div>
+        }
+      </section>
+    </mat-tab>
+  }
+
+  @if (canOrder) {
+    <mat-tab label="Room service order">
+      <div class="order-form">
+        <mat-form-field appearance="outline" class="guest">
+          <mat-label>Charge to</mat-label>
+          <mat-select [(ngModel)]="reservationId" data-testid="guest">
+            @for (g of guests(); track g.reservationId) {
+              <mat-option [value]="g.reservationId">Room {{ g.roomNumber }} · {{ g.guestName }}</mat-option>
+            } @empty {
+              <mat-option disabled>No guests checked in</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        @for (course of courses(); track course.category) {
+          <h3>{{ course.label }}</h3>
+          <div class="menu">
+            @for (item of course.items; track item.id) {
+              <div class="item" [class.chosen]="qty(item) > 0" [attr.data-item]="item.id">
+                <span class="name">{{ item.name }}</span>
+                <span class="price">{{ item.price | currency }}</span>
+                <button mat-icon-button (click)="change(item, -1)" [disabled]="qty(item) === 0" [attr.aria-label]="'Remove ' + item.name"><mat-icon>remove</mat-icon></button>
+                <span class="qty">{{ qty(item) }}</span>
+                <button mat-icon-button (click)="change(item, 1)" [attr.aria-label]="'Add ' + item.name"><mat-icon>add</mat-icon></button>
+              </div>
+            }
+          </div>
+        }
+
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Notes for the kitchen</mat-label>
+          <input matInput [(ngModel)]="orderNotes" maxlength="255" />
+        </mat-form-field>
+        <div class="place">
+          <span>{{ itemCount() }} item(s) · <strong data-testid="basket-total">{{ total() | currency }}</strong> <span class="muted">before tax, charged to the room on delivery</span></span>
+          <span class="spacer"></span>
+          <button mat-flat-button (click)="placeOrder()" [disabled]="reservationId === null || itemCount() === 0 || placing()" data-testid="place-order">Send to kitchen</button>
+        </div>
+      </div>
+    </mat-tab>
+  }
+
+  <mat-tab label="Restaurant tables">
+    <div class="tab-tools">
+      <button mat-icon-button (click)="shift(-1)" aria-label="Previous day"><mat-icon>chevron_left</mat-icon></button>
+      <button mat-stroked-button (click)="goToday()" [disabled]="isToday()">Today</button>
+      <button mat-icon-button (click)="shift(1)" aria-label="Next day"><mat-icon>chevron_right</mat-icon></button>
+      <strong class="day">{{ day() | date: 'EEEE, MMMM d' }}</strong>
+    </div>
+    <div class="tables">
+      <div class="bookings">
+        @for (b of bookings(); track b.id) {
+          <div class="booking" data-testid="table-booking">
+            <span class="time">{{ b.reservedAt | date: 'h:mm a' }}</span>
+            <span class="who">{{ b.guestName }}</span>
+            <span class="party"><mat-icon>group</mat-icon>{{ b.partySize }}</span>
+            @if (b.notes) { <span class="notes">{{ b.notes }}</span> }
+          </div>
+        } @empty {
+          <p class="empty">No tables booked</p>
+        }
+      </div>
+      <mat-card appearance="outlined" class="book">
+        <h3>Book a table</h3>
+        <mat-form-field appearance="outline">
+          <mat-label>Name</mat-label>
+          <input matInput [(ngModel)]="tableName" maxlength="200" placeholder="Hart, party of 2" data-testid="table-name" />
+        </mat-form-field>
+        <div class="pair">
+          <mat-form-field appearance="outline">
+            <mat-label>Guests</mat-label>
+            <input matInput type="number" min="1" max="12" [(ngModel)]="tableParty" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Time</mat-label>
+            <mat-select [(ngModel)]="tableTime" data-testid="table-time">
+              @for (t of seatings; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline">
+          <mat-label>Notes</mat-label>
+          <input matInput [(ngModel)]="tableNotes" maxlength="255" placeholder="Window, anniversary" />
+        </mat-form-field>
+        <button mat-flat-button (click)="bookTable()" [disabled]="!tableName.trim() || booking()" data-testid="book-table">Book</button>
+      </mat-card>
+    </div>
+  </mat-tab>
+</mat-tab-group>
