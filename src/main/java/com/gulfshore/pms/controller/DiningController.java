@@ -3,6 +3,7 @@ package com.gulfshore.pms.controller;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
 import com.gulfshore.pms.dto.request.TableReservationRequest;
 import com.gulfshore.pms.dto.request.UpdateOrderStatusRequest;
+import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import com.gulfshore.pms.dto.response.MenuItemResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.TableReservationResponse;
@@ -31,6 +32,13 @@ public class DiningController {
     @Operation(summary = "Available menu items")
     public List<MenuItemResponse> menu() {
         return diningService.getMenu();
+    }
+
+    @GetMapping("/in-house")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RECEPTIONIST','FNB_STAFF')")
+    @Operation(summary = "Checked-in guests by room, for charging room service (no contact details)")
+    public List<InHouseGuestResponse> inHouse() {
+        return diningService.getInHouseGuests();
     }
 
     @PostMapping("/orders")

@@ -4,6 +4,8 @@ import com.gulfshore.pms.config.JwtConfig;
 import com.gulfshore.pms.config.SecurityConfig;
 import com.gulfshore.pms.controller.DiningController;
 import com.gulfshore.pms.service.DiningService;
+import com.gulfshore.pms.dto.response.InHouseGuestResponse;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -13,6 +15,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -69,5 +72,21 @@ class DiningControllerTest {
                 .content("{\"guestName\":\"Hart\",\"partySize\":2,\"reservedAt\":\"2020-01-01T19:00:00\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.fieldErrors.reservedAt").exists());
+    }
+
+    @Test
+    void inHouse_returnsGuestsByRoom() throws Exception {
+        when(diningService.getInHouseGuests()).thenReturn(List.of(new InHouseGuestResponse(5L, "412", "Amelia Hart")));
+
+        mockMvc.perform(get("/api/v1/dining/in-house"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].roomNumber").value("412"))
+                .andExpect(jsonPath("$[0].guestEmail").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(roles = "HOUSEKEEPER")
+    void inHouse_asHousekeeper_returns403() throws Exception {
+        mockMvc.perform(get("/api/v1/dining/in-house")).andExpect(status().isForbidden());
     }
 }
