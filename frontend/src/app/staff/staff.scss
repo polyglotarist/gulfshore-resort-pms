@@ -1,0 +1,145 @@
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  .department {
+    width: 220px;
+  }
+}
+
+.card {
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+.range {
+  margin-left: 8px;
+  font: var(--mat-sys-title-small);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.grid-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px 10px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.roster {
+  min-width: 960px;
+
+  th.today {
+    color: var(--mat-sys-primary);
+  }
+
+  .who {
+    min-width: 180px;
+
+    strong,
+    span {
+      display: block;
+    }
+  }
+
+  .day {
+    min-width: 96px;
+
+    &.past {
+      background: var(--mat-sys-surface-container-low);
+    }
+  }
+
+  .hours {
+    text-align: right;
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.shift {
+  display: block;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font: var(--mat-sys-label-medium);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  &.night {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+}
+
+.add {
+  width: 100%;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
+  opacity: 0;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.people {
+  .inactive td {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .deactivate {
+    --mat-button-text-label-text-color: var(--mat-sys-error);
+  }
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-small);
+  background: var(--mat-sys-surface-container-high);
+}
+
+.empty {
+  padding: 24px 16px;
+  color: var(--mat-sys-on-surface-variant);
+}

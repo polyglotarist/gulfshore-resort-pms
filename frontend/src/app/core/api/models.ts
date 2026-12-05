@@ -172,6 +172,34 @@ export interface PaymentRequest {
   cardToken?: string;
 }
 
+export interface EmployeeRequest {
+  firstName: string;
+  lastName: string;
+  department: Department;
+  position: string;
+}
+
+export interface Shift {
+  id: number;
+  employeeId: number;
+  employeeName: string;
+  date: string;
+  /** HH:mm:ss */
+  startTime: string;
+  endTime: string;
+  /** The end time is on the next day (e.g. 23:00–07:00). */
+  endsNextDay: boolean;
+  notes: string | null;
+}
+
+export interface ShiftRequest {
+  employeeId: number;
+  date: string;
+  startTime: string;
+  endTime: string;
+  notes: string | null;
+}
+
 export type TaskType = 'DEPARTURE_CLEAN' | 'STAYOVER' | 'TURNDOWN' | 'MAINTENANCE';
 export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH';
 export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'INSPECTED';

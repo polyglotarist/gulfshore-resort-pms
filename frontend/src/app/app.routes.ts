@@ -75,6 +75,18 @@ export const routes: Routes = [
         data: { roles: rolesFor('/rooms') },
         loadComponent: () => import('./rooms/rooms').then((m) => m.Rooms),
       },
+      {
+        path: 'staff',
+        title: 'Staff · Gulfshore',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/staff') },
+        loadComponent: () => import('./staff/staff').then((m) => m.Staff),
+      },
+      {
+        path: 'my-shifts',
+        title: 'My shifts · Gulfshore',
+        loadComponent: () => import('./my-shifts/my-shifts').then((m) => m.MyShifts),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -122,7 +122,9 @@ frontend/src/app/
 ├── reservations/  # Reservation page and cancellation
 ├── front-desk/    # Arrivals, departures, in house; check-in, room changes
 ├── folio/         # Charges, payments, check-out
-└── housekeeping/  # Task board, my tasks, maintenance reports
+├── housekeeping/  # Task board, my tasks, maintenance reports
+├── staff/         # Weekly roster, add shifts, employees
+└── my-shifts/     # Anyone's own next two weeks
 ```
 
 ## Progress
