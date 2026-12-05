@@ -18,6 +18,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Housekeeping', icon: 'cleaning_services', path: '/housekeeping', roles: ['ADMIN', 'MANAGER', 'HOUSEKEEPER'] },
   { label: 'Dining', icon: 'restaurant', path: '/dining', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'FNB_STAFF', 'CONCIERGE'] },
   { label: 'Rooms', icon: 'meeting_room', path: '/rooms', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'HOUSEKEEPER', 'CONCIERGE'] },
+  { label: 'Staff', icon: 'badge', path: '/staff', roles: ['ADMIN', 'MANAGER'] },
+  { label: 'My shifts', icon: 'schedule', path: '/my-shifts', roles: STAFF },
 ];
 
 /** The roles allowed on a screen, for its route's roleGuard. */

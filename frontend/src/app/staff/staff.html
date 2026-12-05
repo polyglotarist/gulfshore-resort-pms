@@ -1,0 +1,93 @@
+<div class="heading">
+  <div>
+    <h1 class="page-title">Staff</h1>
+    <p class="page-subtitle">Who works when, and who works here</p>
+  </div>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="department">
+    <mat-label>Department</mat-label>
+    <mat-select [value]="department()" (valueChange)="department.set($event)">
+      <mat-option value="ALL">All departments</mat-option>
+      @for (d of departments; track d.value) { <mat-option [value]="d.value">{{ d.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<mat-card appearance="outlined" class="card">
+  <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+    <mat-tab label="Roster">
+      <div class="toolbar">
+        <button mat-icon-button (click)="shiftWeek(-1)" aria-label="Previous week"><mat-icon>chevron_left</mat-icon></button>
+        <button mat-stroked-button (click)="thisWeek()">This week</button>
+        <button mat-icon-button (click)="shiftWeek(1)" aria-label="Next week"><mat-icon>chevron_right</mat-icon></button>
+        <span class="range">{{ days()[0] | date: 'MMM d' }} – {{ days()[6] | date: 'MMM d, y' }}</span>
+        <span class="spacer"></span>
+        <button mat-flat-button (click)="addShift()"><mat-icon>add</mat-icon>Add shift</button>
+      </div>
+      @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+      <div class="grid-scroll">
+        <table class="roster">
+          <thead>
+            <tr>
+              <th class="who">Employee</th>
+              @for (d of days(); track d.getTime()) {
+                <th [class.today]="isToday(d)">{{ d | date: 'EEE d' }}</th>
+              }
+              <th class="hours">Hours</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of rosterRows(); track e.id) {
+              <tr [attr.data-employee]="e.id">
+                <td class="who">
+                  <strong>{{ e.firstName }} {{ e.lastName }}</strong>
+                  <span class="muted">{{ e.position }}@if (!e.active) { · inactive }</span>
+                </td>
+                @for (d of days(); track d.getTime()) {
+                  <td class="day" [class.past]="!canAddOn(e, d)">
+                    @for (s of cell(e, d); track s.id) {
+                      <span class="shift" [class.night]="s.endsNextDay" [matTooltip]="s.notes ?? ''" [attr.data-shift]="s.id">{{ shiftLabel(s) }}</span>
+                    } @empty {
+                      @if (canAddOn(e, d)) {
+                        <button class="add" (click)="addShift(e, d)" [attr.aria-label]="'Add a shift for ' + e.firstName + ' on ' + (d | date: 'EEE MMM d')">+</button>
+                      }
+                    }
+                  </td>
+                }
+                <td class="hours">{{ hoursFor().get(e.id) ?? 0 }}</td>
+              </tr>
+            } @empty {
+              <tr><td class="empty" colspan="9">No employees in this department.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="Employees">
+      <div class="toolbar">
+        <span class="range">{{ inDepartment().length }} {{ inDepartment().length === 1 ? 'person' : 'people' }}</span>
+        <span class="spacer"></span>
+        <button mat-flat-button (click)="editEmployee()"><mat-icon>person_add</mat-icon>New employee</button>
+      </div>
+      <table class="people">
+        <thead><tr><th>Name</th><th>Department</th><th>Position</th><th>Login</th><th></th></tr></thead>
+        <tbody>
+          @for (e of inDepartment(); track e.id) {
+            <tr [class.inactive]="!e.active" [attr.data-person]="e.id">
+              <td><strong>{{ e.lastName }}, {{ e.firstName }}</strong>@if (!e.active) { <span class="badge">Inactive</span> }</td>
+              <td>{{ departmentLabel(e.department) }}</td>
+              <td>{{ e.position }}</td>
+              <td class="muted">{{ e.email ?? '—' }}</td>
+              <td class="actions">
+                @if (e.active) {
+                  <button mat-button (click)="editEmployee(e)">Edit</button>
+                  <button mat-button class="deactivate" (click)="deactivate(e)">Deactivate</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </mat-tab>
+  </mat-tab-group>
+</mat-card>
