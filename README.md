@@ -146,7 +146,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 15 – Room service and restaurant
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
-- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout, dashboard, rooms, availability, guests, booking, front desk, folio and housekeeping done; dining and staff next
+- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout, dashboard, rooms, availability, guests, booking, front desk, folio, housekeeping and dining done; staff next
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention
