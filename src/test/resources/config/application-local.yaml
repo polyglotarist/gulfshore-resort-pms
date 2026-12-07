@@ -1,0 +1,4 @@
+# Tests also run under the local profile; this file outranks src/main/resources/application-local.yaml.
+# The integration tests book rooms themselves, so no demo data (DemoDataIT switches it back on for its own database).
+app:
+  demo-data: false
