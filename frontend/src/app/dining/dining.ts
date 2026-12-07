@@ -126,6 +126,14 @@ export class Dining {
     });
   }
 
+  /** Why Send to kitchen is off, said next to it; null when the order can go. */
+  orderBlocker(): string | null {
+    if (this.reservationId === null) {
+      return "Choose the guest's room at the top first";
+    }
+    return this.itemCount() === 0 ? 'Add at least one item' : null;
+  }
+
   placeOrder(): void {
     if (this.reservationId === null || this.itemCount() === 0) return;
     const lines = Object.entries(this.quantities()).map(([id, quantity]) => ({ menuItemId: Number(id), quantity }));

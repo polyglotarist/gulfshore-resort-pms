@@ -109,3 +109,9 @@
   h3 { font: var(--mat-sys-title-small); margin: 0 0 12px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 }
+
+.why {
+  margin-right: 12px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
