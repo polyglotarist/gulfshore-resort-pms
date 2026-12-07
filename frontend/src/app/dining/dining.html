@@ -83,7 +83,8 @@
         <div class="place">
           <span>{{ itemCount() }} item(s) · <strong data-testid="basket-total">{{ total() | currency }}</strong> <span class="muted">before tax, charged to the room on delivery</span></span>
           <span class="spacer"></span>
-          <button mat-flat-button (click)="placeOrder()" [disabled]="reservationId === null || itemCount() === 0 || placing()" data-testid="place-order">Send to kitchen</button>
+          @if (orderBlocker(); as why) { <span class="why" data-testid="order-blocker">{{ why }}</span> }
+          <button mat-flat-button (click)="placeOrder()" [disabled]="orderBlocker() !== null || placing()" data-testid="place-order">Send to kitchen</button>
         </div>
       </div>
     </mat-tab>

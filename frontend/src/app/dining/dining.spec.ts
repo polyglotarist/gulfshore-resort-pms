@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
 import { Dining } from './dining';
 import { Role, RoomServiceOrder } from '../core/api/models';
 import { isoDate } from '../shared/dates';
@@ -87,5 +91,30 @@ describe('Dining', () => {
     expect(req.request.body).toEqual({ guestName: 'Hart, party of 2', partySize: 2, reservedAt: `${isoDate(new Date())}T19:30:00`, notes: null });
     req.flush({ id: 1, guestName: 'Hart, party of 2', partySize: 2, reservedAt: `${isoDate(new Date())}T19:30:00`, notes: null });
     http.expectOne((r) => r.url === '/api/v1/dining/tables' && r.method === 'GET').flush([]);
+  });
+
+  it('the Send to kitchen button works through the real screen: pick a guest, add an item, send', async () => {
+    const fixture = await render('RECEPTIONIST');
+    http.expectOne('/api/v1/dining/menu').flush([{ id: 5, name: 'Key Lime Pie', category: 'DESSERT', price: 9 }]);
+    http.expectOne('/api/v1/dining/in-house').flush([{ reservationId: 7, roomNumber: '412', guestName: 'Amelia Hart' }]);
+    http.expectOne((r) => r.url === '/api/v1/dining/tables').flush([]);
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    await (await loader.getHarness(MatTabGroupHarness)).selectTab({ label: 'Room service order' });
+    const send = await loader.getHarness(MatButtonHarness.with({ text: 'Send to kitchen' }));
+    const why = () => fixture.nativeElement.querySelector('[data-testid=order-blocker]')?.textContent;
+    expect(await send.isDisabled()).toBe(true);
+    expect(why()).toBe("Choose the guest's room at the top first");
+
+    await (await loader.getHarness(MatSelectHarness)).clickOptions({ text: /Amelia Hart/ });
+    expect(why()).toBe('Add at least one item');
+    await (await loader.getHarness(MatButtonHarness.with({ selector: '[aria-label="Add Key Lime Pie"]' }))).click();
+    expect(await send.isDisabled()).toBe(false);
+    expect(why()).toBeUndefined();
+
+    await send.click();
+    const req = http.expectOne('/api/v1/dining/orders');
+    expect(req.request.body).toEqual({ reservationId: 7, lines: [{ menuItemId: 5, quantity: 1 }], notes: null });
+    req.flush(order(9, 'PLACED', '412'));
   });
 });
