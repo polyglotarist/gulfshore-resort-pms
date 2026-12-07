@@ -4,20 +4,26 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Room, RoomStatus } from '../core/api/models';
+import { RouterLink } from '@angular/router';
+import { FrontDeskService } from '../core/api/front-desk.service';
+import { FrontDeskBoard, Room, RoomStatus } from '../core/api/models';
 import { RoomsService } from '../core/api/rooms.service';
 import { AuthService } from '../core/auth/auth.service';
+import { rolesFor } from '../core/nav';
 import { STATUSES, statusInfo } from '../shared/room-status';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
   private readonly rooms = signal<Room[] | null>(null);
-  private readonly user = inject(AuthService).user;
+  private readonly auth = inject(AuthService);
+  private readonly user = this.auth.user;
+  /** Front-office roles also see today's arrivals and departures (the board is theirs only). */
+  protected readonly frontDesk = signal<FrontDeskBoard | null>(null);
 
   protected readonly today = new Date();
   protected readonly firstName = computed(() => {
@@ -51,6 +57,9 @@ export class Dashboard {
   });
 
   constructor() {
+    if (this.auth.hasAnyRole(rolesFor('/front-desk'))) {
+      inject(FrontDeskService).board().subscribe((board) => this.frontDesk.set(board));
+    }
     inject(RoomsService).all().subscribe({
       next: (rooms) => this.rooms.set(rooms),
       error: () => this.failed.set(true),

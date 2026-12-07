@@ -16,3 +16,5 @@ spring:
 app:
   jwt:
     secret: ${APP_JWT_SECRET:dGVzdC1zZWNyZXQtZm9yLWxvY2FsLWFuZC1jaS0zMmI=}
+  # Fill an empty database with a believable week (config/demo/DemoDataSeeder). APP_DEMO_DATA=false for an empty app.
+  demo-data: ${APP_DEMO_DATA:true}
