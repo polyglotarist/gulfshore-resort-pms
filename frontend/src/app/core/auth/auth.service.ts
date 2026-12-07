@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
-import { LoginResponse, Role } from '../api/models';
+import { LoginResponse, RegisterRequest, Role } from '../api/models';
 import { SILENT } from '../api/http-context';
 
 export interface CurrentUser {
@@ -57,6 +57,16 @@ export class AuthService {
   login(email: string, password: string): Observable<CurrentUser> {
     return this.http
       .post<LoginResponse>('/api/v1/auth/login', { email, password }, { context: new HttpContext().set(SILENT, true) })
+      .pipe(
+        tap((res) => this.store(res.accessToken)),
+        map(() => this.user()!),
+      );
+  }
+
+  /** Guest sign-up on the booking site; signed in straight away. Errors (e.g. 409) are shown by the page. */
+  register(request: RegisterRequest): Observable<CurrentUser> {
+    return this.http
+      .post<LoginResponse>('/api/v1/auth/register', request, { context: new HttpContext().set(SILENT, true) })
       .pipe(
         tap((res) => this.store(res.accessToken)),
         map(() => this.user()!),

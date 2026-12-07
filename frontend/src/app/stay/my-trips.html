@@ -1,0 +1,39 @@
+<h1>{{ profile() ? 'Hello, ' + profile()!.firstName : 'My trips' }}</h1>
+@if (message(); as m) {
+  <p class="problem" role="alert">{{ m }}</p>
+} @else if (!trips()) {
+  <mat-spinner diameter="40" />
+} @else {
+  <h2>Upcoming</h2>
+  @for (r of upcoming(); track r.id) {
+    <ng-container *ngTemplateOutlet="trip; context: { $implicit: r }" />
+  } @empty {
+    <p class="muted">No upcoming stays. <a routerLink="/stay">Find a room</a></p>
+  }
+  @if (past().length) {
+    <h2>Past and cancelled</h2>
+    @for (r of past(); track r.id) {
+      <ng-container *ngTemplateOutlet="trip; context: { $implicit: r }" />
+    }
+  }
+}
+
+<ng-template #trip let-r>
+  <mat-card appearance="outlined" class="trip" [attr.data-trip]="r.id">
+    <img [src]="photo(r)" alt="" />
+    <div class="info">
+      <div class="head">
+        <strong>{{ typeName(r) }}</strong>
+        <span class="status-pill" [class]="status(r).css">{{ status(r).label }}</span>
+      </div>
+      <span>{{ date(r.checkIn) | date: 'EEE, MMM d' }} → {{ date(r.checkOut) | date: 'EEE, MMM d, y' }}</span>
+      <span class="muted">Confirmation {{ r.confirmationCode }} · {{ plan(r) }} · {{ r.totalAmount | currency }} before tax</span>
+      @if (r.status === 'CANCELLED') {
+        <span class="muted">{{ r.cancellationFee ? 'Cancellation fee ' + (r.cancellationFee | currency) : 'Cancelled free of charge' }}</span>
+      }
+    </div>
+    @if (r.status === 'CONFIRMED') {
+      <button mat-button class="cancel" (click)="cancel(r)">Cancel</button>
+    }
+  </mat-card>
+</ng-template>

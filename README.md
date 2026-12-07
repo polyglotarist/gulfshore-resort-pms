@@ -66,6 +66,8 @@ npm test                          # unit tests (Vitest)
 
 The Docker image builds the Angular app and Spring Boot serves it from the same port as the API.
 
+The staff app is at `/`; the guest booking site is at **`/stay`** (e.g. http://localhost:4200/stay).
+
 Dev logins: `<role>@gulfshore.test` / `Admin123!` (admin, manager, receptionist, housekeeper, concierge, fnb_staff, spa_staff, guest). The demo data adds two guests who can sign in to the booking site: `amelia.hart@example.com` and `sofia.marchetti@example.com` / `Guest123!`. Test cards: `tok_visa` approves, `tok_decline` is declined.
 
 ### Demo data
@@ -141,7 +143,8 @@ frontend/src/app/
 ├── folio/         # Charges, payments, check-out
 ├── housekeeping/  # Task board, my tasks, maintenance reports
 ├── staff/         # Weekly roster, add shifts, employees
-└── my-shifts/     # Anyone's own next two weeks
+├── my-shifts/     # Anyone's own next two weeks
+└── stay/          # Guest booking site: search, sign-in, checkout, my trips (pictures in public/img/rooms)
 ```
 
 ## Progress
@@ -166,7 +169,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
 - [x] Step 25 – Angular front end *(Gulfshore addition)*: login, dashboard, rooms, availability, guests, booking, front desk, folio, housekeeping, dining, staff roster, my shifts, and local demo data
-- [ ] Step 26 – Guest booking site *(Gulfshore addition)*: API done (public room search with prices, guest sign-up, my bookings: book with a test card, list, cancel); web pages next
+- [x] Step 26 – Guest booking site *(Gulfshore addition)*: `/stay` room search with pictures and prices, guest sign-in and sign-up, checkout with a test card, my trips with cancel
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention

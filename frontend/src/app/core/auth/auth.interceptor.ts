@@ -20,7 +20,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 && !isLogin) {
         auth.logout();
-        router.navigate(['/login'], { queryParams: { reason: 'expired', returnUrl: router.url } });
+        // guests go back to the booking site's sign-in, staff to the staff login
+        const signIn = router.url.startsWith('/stay') ? '/stay/signin' : '/login';
+        router.navigate([signIn], { queryParams: { reason: 'expired', returnUrl: router.url } });
       }
       return throwError(() => error);
     }),

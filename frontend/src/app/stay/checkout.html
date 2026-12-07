@@ -1,0 +1,70 @@
+@if (booked(); as b) {
+  <mat-card appearance="outlined" class="done" role="status">
+    <mat-icon class="tick">check_circle</mat-icon>
+    <h1>You’re booked!</h1>
+    <p>Confirmation <strong data-testid="confirmation-code">{{ b.confirmationCode }}</strong></p>
+    <p>{{ date(b.checkIn) | date: 'EEE, MMM d' }} → {{ date(b.checkOut) | date: 'EEE, MMM d, y' }} · {{ b.totalAmount | currency }} before tax, paid at the resort</p>
+    <p class="muted">We’ve saved it to your trips{{ email ? ' (' + email + ')' : '' }}.</p>
+    <div class="actions">
+      <a mat-flat-button routerLink="/stay/trips">See my trips</a>
+      <a mat-button routerLink="/stay">Book another room</a>
+    </div>
+  </mat-card>
+} @else {
+  <a mat-button routerLink="/stay" [queryParams]="backToResults()"><mat-icon>arrow_back</mat-icon>Back to rooms</a>
+  @if (offer(); as o) {
+    @if ('missing' in o) {
+      <p class="problem" role="alert">{{ o.missing }}</p>
+    } @else {
+      <div class="layout">
+        <mat-card appearance="outlined" class="summary">
+          <app-room-gallery [code]="o.option.code" [name]="o.option.name" />
+          <h1>{{ o.option.name }}</h1>
+          <p class="muted">{{ o.option.description }}</p>
+          <dl>
+            <dt>Check-in</dt><dd>{{ date(checkIn()!) | date: 'EEEE, MMMM d, y' }} · from 4 pm</dd>
+            <dt>Check-out</dt><dd>{{ date(checkOut()!) | date: 'EEEE, MMMM d, y' }} · by 11 am</dd>
+            <dt>Guests</dt><dd>{{ adults() ?? 2 }} {{ (adults() ?? '2') === '1' ? 'adult' : 'adults' }}@if (+(children() ?? 0)) {, {{ children() }} {{ children() === '1' ? 'child' : 'children' }}}</dd>
+            <dt>Rate</dt><dd>{{ plan().label }}</dd>
+          </dl>
+        </mat-card>
+
+        <div class="side">
+          <mat-card appearance="outlined" class="price">
+            <h2>Price</h2>
+            <div class="line"><span>{{ o.quote.nightlyRate | currency }} × {{ o.option.nights }} {{ o.option.nights === 1 ? 'night' : 'nights' }}</span><span>{{ o.quote.roomTotal | currency }}</span></div>
+            <div class="line"><span>Taxes (11.5%)</span><span>{{ o.quote.tax | currency }}</span></div>
+            <div class="line total"><span>Total</span><span data-testid="checkout-total">{{ o.quote.total | currency }}</span></div>
+            <p class="policy" data-testid="policy">
+              @if (o.quote.refundable) {
+                <mat-icon inline>event_available</mat-icon> Free cancellation until {{ freeUntil() | date: 'EEE, MMM d, h:mm a' }}. After that, one night ({{ o.quote.nightlyRate | currency }}) is charged.
+              } @else {
+                <mat-icon inline>info</mat-icon> Non-refundable: if you cancel, one night ({{ o.quote.nightlyRate | currency }}) is charged.
+              }
+            </p>
+          </mat-card>
+
+          <mat-card appearance="outlined" class="pay">
+            <h2>Card to guarantee the booking</h2>
+            <p class="muted">Nothing is charged now. You pay at the resort when you check out.</p>
+            <mat-radio-group [(ngModel)]="card" aria-label="Card" class="cards">
+              @for (c of cards; track c.token) {
+                <mat-radio-button [value]="c.token" [attr.data-card]="c.token">
+                  <span class="card-face"><mat-icon inline>credit_card</mat-icon> •••• {{ c.last4 }}</span>
+                  <span class="muted">{{ c.label }}</span>
+                </mat-radio-button>
+              }
+            </mat-radio-group>
+            <p class="muted small">This is a demo: these are test cards, and no real card is ever used.</p>
+            @if (error(); as e) { <p class="problem" role="alert" data-testid="checkout-error">{{ e }}</p> }
+            <button mat-flat-button class="confirm" (click)="confirm()" [disabled]="placing()">
+              @if (placing()) { <mat-spinner diameter="18" /> } Confirm booking · {{ o.quote.total | currency }}
+            </button>
+          </mat-card>
+        </div>
+      </div>
+    }
+  } @else {
+    <mat-spinner diameter="40" />
+  }
+}

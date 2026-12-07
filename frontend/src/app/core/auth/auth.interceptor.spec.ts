@@ -56,6 +56,16 @@ describe('authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { reason: 'expired', returnUrl: '/' } });
   });
 
+  it('on 401 on the booking site, sends the guest to the guest sign-in instead', () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/stay/trips');
+
+    http.get('/api/v1/me/reservations').subscribe({ error: () => undefined });
+    backend.expectOne('/api/v1/me/reservations').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(navigate).toHaveBeenCalledWith(['/stay/signin'], { queryParams: { reason: 'expired', returnUrl: '/stay/trips' } });
+  });
+
   it('a wrong password (401 from login) does not redirect', () => {
     const navigate = vi.spyOn(router, 'navigate');
 

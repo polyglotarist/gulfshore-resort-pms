@@ -19,6 +19,15 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return true;
 };
 
+/** The booking site's own pages (checkout, my trips): a signed-in guest, otherwise the guest sign-in. */
+export const guestGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  if (auth.isAuthenticated() && auth.hasAnyRole(['GUEST'])) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/stay/signin'], { queryParams: { returnUrl: state.url } });
+};
+
 /** A screen for some roles only (route data `roles`); others go back to the dashboard. */
 export const roleGuard: CanActivateFn = (route) => {
   const roles = route.data['roles'] as readonly Role[] | undefined;
