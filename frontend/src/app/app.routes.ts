@@ -18,6 +18,19 @@ export const routes: Routes = [
         loadComponent: () => import('./stay/checkout').then((m) => m.Checkout),
       },
       { path: 'trips', title: 'My trips · Gulfshore Resort', canActivate: [guestGuard], loadComponent: () => import('./stay/my-trips').then((m) => m.MyTrips) },
+      {
+        path: 'room-service',
+        title: 'Room service · Gulfshore Resort',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./stay/room-service').then((m) => m.RoomService),
+      },
+      {
+        path: 'receipts/:id',
+        title: 'Receipt · Gulfshore Resort',
+        canActivate: [guestGuard],
+        data: { guest: true },
+        loadComponent: () => import('./receipts/order-receipt').then((m) => m.OrderReceipt),
+      },
     ],
   },
   {
@@ -90,6 +103,13 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { roles: rolesFor('/dining') },
         loadComponent: () => import('./dining/dining').then((m) => m.Dining),
+      },
+      {
+        path: 'receipts/orders/:id',
+        title: 'Receipt · Gulfshore',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'FNB_STAFF'] },
+        loadComponent: () => import('./receipts/order-receipt').then((m) => m.OrderReceipt),
       },
       {
         path: 'rooms',

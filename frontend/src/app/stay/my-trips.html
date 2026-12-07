@@ -35,5 +35,8 @@
     @if (r.status === 'CONFIRMED') {
       <button mat-button class="cancel" (click)="cancel(r)">Cancel</button>
     }
+    @if (r.status === 'CHECKED_IN') {
+      <a mat-flat-button class="room-service" routerLink="/stay/room-service"><mat-icon>room_service</mat-icon>Room service</a>
+    }
   </mat-card>
 </ng-template>

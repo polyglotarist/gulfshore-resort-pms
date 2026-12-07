@@ -232,6 +232,8 @@ export interface Employee {
 
 export type MenuCategory = 'BREAKFAST' | 'STARTER' | 'MAIN' | 'DESSERT' | 'DRINK';
 export type OrderStatus = 'PLACED' | 'PREPARING' | 'DELIVERED' | 'CANCELLED';
+/** How a room service order is paid at delivery: on the bill, or at the door. */
+export type OrderSettlement = 'ROOM_CHARGE' | 'CARD' | 'CASH';
 
 export interface MenuItem {
   id: number;
@@ -257,6 +259,28 @@ export interface RoomServiceOrder {
   notes: string | null;
   placedAt: string;
   deliveredAt: string | null;
+  /** Set on delivery. */
+  tax: number | null;
+  settlement: OrderSettlement | null;
+  paymentRef: string | null;
+}
+
+/** A delivered room service order as a receipt. */
+export interface Receipt {
+  receiptNumber: string;
+  orderId: number;
+  guestName: string;
+  roomNumber: string;
+  confirmationCode: string;
+  placedAt: string;
+  deliveredAt: string;
+  lines: OrderLine[];
+  subtotal: number;
+  tax: number;
+  total: number;
+  currency: string;
+  settlement: OrderSettlement;
+  paymentRef: string | null;
 }
 
 export interface TableBooking {

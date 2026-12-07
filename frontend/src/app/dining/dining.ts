@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -11,12 +12,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
-import { interval } from 'rxjs';
+import { Router } from '@angular/router';
+import { filter, interval } from 'rxjs';
 import { InHouseGuest, MenuItem, OrderStatus, RoomServiceOrder, TableBooking } from '../core/api/models';
 import { DiningService } from '../core/api/dining.service';
 import { AuthService } from '../core/auth/auth.service';
 import { addDays, isoDate } from '../shared/dates';
-import { SEATINGS, basketTotal, byCategory, minutesSince, reservedAt } from './dining-logic';
+import { DeliverDialog } from './deliver-dialog';
+import { SETTLEMENT_LABELS, SEATINGS, basketLines, basketTotal, byCategory, minutesSince, reservedAt } from './dining-logic';
 
 @Component({
   selector: 'app-dining',
@@ -29,6 +32,8 @@ export class Dining {
   private readonly api = inject(DiningService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   /** Same rules as the API: the kitchen moves orders; front desk and kitchen take them; concierge books tables. */
   protected readonly canCook = this.auth.hasAnyRole(['ADMIN', 'MANAGER', 'FNB_STAFF']);
@@ -103,12 +108,23 @@ export class Dining {
         // delivered and cancelled orders leave the queue
         this.orders.update((list) => list.map((o) => (o.id === updated.id ? updated : o))
           .filter((o) => o.status === 'PLACED' || o.status === 'PREPARING'));
-        const message = status === 'DELIVERED' ? `Room ${order.roomNumber} delivered, charged to the folio`
-          : status === 'CANCELLED' ? `Room ${order.roomNumber} order cancelled` : `Room ${order.roomNumber} in preparation`;
+        const message = status === 'CANCELLED' ? `Room ${order.roomNumber} order cancelled` : `Room ${order.roomNumber} in preparation`;
         this.snackBar.open(message, undefined, { duration: 3000 });
       },
       error: () => this.busy.set(null),
     });
+  }
+
+  /** Delivered: how it's paid is chosen at the door, then the receipt is a click away. */
+  deliver(order: RoomServiceOrder): void {
+    this.dialog.open<DeliverDialog, RoomServiceOrder, RoomServiceOrder>(DeliverDialog, { data: order, width: '440px' })
+      .afterClosed().pipe(filter((delivered): delivered is RoomServiceOrder => !!delivered))
+      .subscribe((delivered) => {
+        this.orders.update((list) => list.filter((o) => o.id !== delivered.id));
+        const how = SETTLEMENT_LABELS[delivered.settlement ?? 'ROOM_CHARGE'].toLowerCase();
+        this.snackBar.open(`Room ${delivered.roomNumber} delivered, ${how}`, 'Receipt', { duration: 6000 })
+          .onAction().subscribe(() => this.router.navigate(['/receipts/orders', delivered.id]));
+      });
   }
 
   // ---- room service order ----
@@ -136,7 +152,7 @@ export class Dining {
 
   placeOrder(): void {
     if (this.reservationId === null || this.itemCount() === 0) return;
-    const lines = Object.entries(this.quantities()).map(([id, quantity]) => ({ menuItemId: Number(id), quantity }));
+    const lines = basketLines(this.quantities());
     this.placing.set(true);
     this.api.placeOrder(this.reservationId, lines, this.orderNotes.trim() || null).subscribe({
       next: (order) => {

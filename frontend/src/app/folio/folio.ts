@@ -184,4 +184,9 @@ export class FolioPage {
       error: () => this.working.set(false),
     });
   }
+
+  /** The bill as it stands; once settled, the final bill. Forms and navigation are left off the paper. */
+  print(): void {
+    window.print();
+  }
 }

@@ -23,8 +23,9 @@ export interface TypeResult {
   rooms: Room[] | null;
 }
 
-/** Florida sales tax 6% + county 0.5% + tourist development tax 5%, as in the API's billing.tax-rate. */
-export const TAX_RATE = 0.115;
+import { TAX_RATE } from '../shared/tax';
+
+export { TAX_RATE };
 
 @Component({
   selector: 'app-availability',

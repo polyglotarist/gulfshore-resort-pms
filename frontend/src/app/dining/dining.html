@@ -34,7 +34,7 @@
                   @if (o.status === 'PLACED') {
                     <button mat-stroked-button class="start" (click)="move(o, 'PREPARING')" [disabled]="busy() === o.id">Start</button>
                   } @else {
-                    <button mat-flat-button class="deliver" (click)="move(o, 'DELIVERED')" [disabled]="busy() === o.id">Delivered</button>
+                    <button mat-flat-button class="deliver" (click)="deliver(o)" [disabled]="busy() === o.id">Deliver…</button>
                   }
                 </div>
               </mat-card>

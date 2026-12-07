@@ -14,6 +14,7 @@ import { AuthService } from '../core/auth/auth.service';
       <nav>
         <a mat-button routerLink="/stay" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Rooms &amp; rates</a>
         <a mat-button routerLink="/stay/trips" routerLinkActive="active">My trips</a>
+        @if (guest()) { <a mat-button routerLink="/stay/room-service" routerLinkActive="active">Room service</a> }
       </nav>
       <span class="spacer"></span>
       @if (guest(); as g) {
