@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { Dashboard } from './dashboard';
-import { Room, RoomStatus } from '../core/api/models';
+import { Role, Room, RoomStatus } from '../core/api/models';
 import { fakeToken } from '../../testing/tokens';
+import { reservation } from '../../testing/reservations';
 
 function room(number: string, status: RoomStatus): Room {
   return { id: Number(number), number, floor: Number(number[0]), viewType: 'GULF', status, roomTypeCode: 'GVK', roomTypeName: 'Gulf View King' };
@@ -12,9 +14,9 @@ function room(number: string, status: RoomStatus): Room {
 describe('Dashboard', () => {
   let http: HttpTestingController;
 
-  async function render() {
-    sessionStorage.setItem('gulfshore.token', fakeToken('MANAGER', 'marisol.reyes@gulfshore.test'));
-    TestBed.configureTestingModule({ imports: [Dashboard], providers: [provideHttpClient(), provideHttpClientTesting()] });
+  async function render(role: Role = 'MANAGER') {
+    sessionStorage.setItem('gulfshore.token', fakeToken(role, 'marisol.reyes@gulfshore.test'));
+    TestBed.configureTestingModule({ imports: [Dashboard], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Dashboard);
     await fixture.whenStable();
@@ -55,5 +57,29 @@ describe('Dashboard', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain("Couldn't load the rooms");
+  });
+
+  it("shows front-office roles today's arrivals, departures and guests in house", async () => {
+    const fixture = await render('RECEPTIONIST');
+    const entry = (id: number) => ({ reservation: reservation({ id }), roomStatus: 'OCCUPIED' as RoomStatus });
+    http.expectOne((r) => r.url === '/api/v1/rooms').flush({ content: [], page: { size: 500, number: 0, totalElements: 0, totalPages: 0 } });
+    http.expectOne('/api/v1/front-desk/board').flush({ date: '2026-12-07', arrivals: [entry(1)], departures: [entry(2), entry(3)], inHouse: [entry(4), entry(5), entry(6)] });
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const card = (key: string) => [el.querySelector(`[data-today=${key}] .value`)!.textContent, el.querySelector(`[data-today=${key}] .label`)!.textContent!.trim()];
+    expect(card('arrivals')).toEqual(['1', 'arrival still to check in']);
+    expect(card('departures')).toEqual(['2', 'departures due out']);
+    expect(card('in-house')).toEqual(['3', 'staying tonight']);
+    expect(el.querySelector('[data-today=arrivals]')!.getAttribute('href')).toBe('/front-desk');
+  });
+
+  it("doesn't ask housekeepers' dashboards for the front-desk board", async () => {
+    const fixture = await render('HOUSEKEEPER');
+    http.expectOne((r) => r.url === '/api/v1/rooms').flush({ content: [], page: { size: 500, number: 0, totalElements: 0, totalPages: 0 } });
+    await fixture.whenStable();
+
+    http.expectNone('/api/v1/front-desk/board');
+    expect(fixture.nativeElement.querySelector('.today')).toBeNull();
   });
 });

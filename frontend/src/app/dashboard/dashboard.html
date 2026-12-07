@@ -20,6 +20,26 @@
     }
   </section>
 
+  @if (frontDesk(); as fd) {
+    <section class="today" aria-label="Today at the front desk">
+      <a class="today-card" routerLink="/front-desk" data-today="arrivals">
+        <mat-icon>flight_land</mat-icon>
+        <span class="value">{{ fd.arrivals.length }}</span>
+        <span class="label">{{ fd.arrivals.length === 1 ? 'arrival' : 'arrivals' }} still to check in</span>
+      </a>
+      <a class="today-card" routerLink="/front-desk" data-today="departures">
+        <mat-icon>flight_takeoff</mat-icon>
+        <span class="value">{{ fd.departures.length }}</span>
+        <span class="label">{{ fd.departures.length === 1 ? 'departure' : 'departures' }} due out</span>
+      </a>
+      <a class="today-card" routerLink="/front-desk" data-today="in-house">
+        <mat-icon>hotel</mat-icon>
+        <span class="value">{{ fd.inHouse.length }}</span>
+        <span class="label">staying tonight</span>
+      </a>
+    </section>
+  }
+
   <mat-card appearance="outlined" class="board">
     <mat-card-header>
       <mat-card-title>Rooms by floor</mat-card-title>
