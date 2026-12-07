@@ -1,6 +1,11 @@
 package com.gulfshore.pms.unit;
 
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
+import com.gulfshore.pms.dto.request.GuestOrderRequest;
+import com.gulfshore.pms.dto.request.OrderLineRequest;
+import com.gulfshore.pms.dto.response.OrderResponse;
+import com.gulfshore.pms.enums.OrderStatus;
+import com.gulfshore.pms.service.DiningService;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.enums.RatePlan;
@@ -21,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,6 +48,7 @@ class GuestPortalServiceImplTest {
     @Mock GuestMapper guestMapper;
     @Mock ReservationService reservationService;
     @Mock PaymentGateway paymentGateway;
+    @Mock DiningService diningService;
     @InjectMocks GuestPortalServiceImpl portal;
 
     @Test
@@ -101,6 +108,49 @@ class GuestPortalServiceImplTest {
 
         assertThatThrownBy(() -> portal.profile("guest@gulfshore.test")).hasMessage("No guest profile is linked to this login");
         assertThatThrownBy(() -> portal.myReservations(EMAIL)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void order_goesToTheRoomTheGuestIsCheckedInTo() {
+        when(guestRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(guest(7L)));
+        when(reservationService.getByGuest(org.mockito.ArgumentMatchers.eq(7L), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(reservation(30L, 7L), inHouse(31L))));
+        List<OrderLineRequest> lines = List.of(new OrderLineRequest(5L, 2));
+
+        portal.order(EMAIL, new GuestOrderRequest(lines, "No onions"));
+
+        verify(diningService).placeOrder(argThat(r -> r.reservationId().equals(31L) && r.lines().equals(lines) && r.notes().equals("No onions")));
+    }
+
+    @Test
+    void order_withoutBeingCheckedIn_isRefused() {
+        when(guestRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(guest(7L)));
+        when(reservationService.getByGuest(org.mockito.ArgumentMatchers.eq(7L), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(reservation(30L, 7L))));
+
+        assertThatThrownBy(() -> portal.order(EMAIL, new GuestOrderRequest(List.of(new OrderLineRequest(5L, 1)), null)))
+                .isInstanceOf(ResourceNotFoundException.class).hasMessageContaining("not checked in");
+        verifyNoInteractions(diningService);
+    }
+
+    @Test
+    void receipt_ofSomeoneElsesOrder_looksLikeItDoesNotExist() {
+        when(guestRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(guest(7L)));
+        when(diningService.ordersForGuest(7L)).thenReturn(List.of(order(40L)));
+
+        assertThatThrownBy(() -> portal.receipt(EMAIL, 41L)).hasMessage("Order 41 not found");
+        portal.receipt(EMAIL, 40L);
+        verify(diningService).receipt(40L);
+        verify(diningService, never()).receipt(41L);
+    }
+
+    private static OrderResponse order(Long id) {
+        return new OrderResponse(id, 31L, "412", OrderStatus.DELIVERED, List.of(), java.math.BigDecimal.TEN, null, null, null, null, null, null);
+    }
+
+    private static ReservationResponse inHouse(Long id) {
+        return new ReservationResponse(id, "GSIN", 7L, "Amelia Hart", EMAIL, 1L, "412", "GVK", LocalDate.now().minusDays(1),
+                LocalDate.now().plusDays(2), 2, 0, ReservationStatus.CHECKED_IN, RatePlan.BEST_AVAILABLE, null, null, null);
     }
 
     private static GuestBookingRequest booking(String card, int nights) {

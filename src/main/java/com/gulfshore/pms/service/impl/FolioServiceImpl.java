@@ -1,5 +1,7 @@
 package com.gulfshore.pms.service.impl;
 
+import com.gulfshore.pms.dto.response.PaymentResponse;
+import com.gulfshore.pms.dto.response.ChargeResponse;
 import com.gulfshore.pms.config.BillingProperties;
 import com.gulfshore.pms.dto.request.PaymentRequest;
 import com.gulfshore.pms.dto.request.PostChargeRequest;
@@ -61,14 +63,26 @@ public class FolioServiceImpl implements FolioService {
 
     @Override
     @Transactional
-    public void postCharge(Long reservationId, ChargeOutlet outlet, String description, BigDecimal amount) {
-        addCharge(findByReservation(reservationId), outlet, description, amount);
+    public ChargeResponse postCharge(Long reservationId, ChargeOutlet outlet, String description, BigDecimal amount) {
+        return folioMapper.toResponse(addCharge(findByReservation(reservationId), outlet, description, amount));
     }
 
     @Override
     @Transactional
     public FolioResponse pay(Long folioId, PaymentRequest request) {
         Folio folio = find(folioId);
+        take(folio, request);
+        return folioMapper.toResponse(folio);
+    }
+
+    @Override
+    @Transactional
+    public PaymentResponse payForReservation(Long reservationId, PaymentRequest request) {
+        return folioMapper.toResponse(take(findByReservation(reservationId), request));
+    }
+
+    private Payment take(Folio folio, PaymentRequest request) {
+        Long folioId = folio.getId();
         ensureOpen(folio);
         if (request.amount().compareTo(folio.balance()) > 0) {
             throw new BusinessRuleException("Payment exceeds the balance of " + folio.balance());
@@ -88,7 +102,7 @@ public class FolioServiceImpl implements FolioService {
         folio.addPayment(payment);
         log.info("Payment {} of {} on folio {}", result.transactionRef(), request.amount(), folioId);
         folioRepository.flush();
-        return folioMapper.toResponse(folio);
+        return payment;
     }
 
     @Override
@@ -112,7 +126,7 @@ public class FolioServiceImpl implements FolioService {
         findByReservation(reservationId).setStatus(FolioStatus.SETTLED);
     }
 
-    private void addCharge(Folio folio, ChargeOutlet outlet, String description, BigDecimal amount) {
+    private Charge addCharge(Folio folio, ChargeOutlet outlet, String description, BigDecimal amount) {
         ensureOpen(folio);
         BigDecimal tax = outlet.isTaxable()
                 ? amount.multiply(billing.taxRate()).setScale(2, RoundingMode.HALF_UP)
@@ -125,6 +139,7 @@ public class FolioServiceImpl implements FolioService {
         charge.setPostedAt(clock.instant());
         folio.addCharge(charge);
         log.info("Charge {} {} + tax {} posted to folio {}", outlet, charge.getAmount(), tax, folio.getId());
+        return charge;
     }
 
     private void ensureOpen(Folio folio) {

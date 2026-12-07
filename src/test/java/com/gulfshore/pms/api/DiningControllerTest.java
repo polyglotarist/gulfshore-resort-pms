@@ -89,4 +89,37 @@ class DiningControllerTest {
     void inHouse_asHousekeeper_returns403() throws Exception {
         mockMvc.perform(get("/api/v1/dining/in-house")).andExpect(status().isForbidden());
     }
+
+    @Test
+    void deliver_withADeclinedCard_is402() throws Exception {
+        org.mockito.Mockito.when(diningService.deliver(org.mockito.ArgumentMatchers.eq(9L), org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new com.gulfshore.pms.exception.PaymentDeclinedException("Card declined by issuer"));
+
+        mockMvc.perform(post("/api/v1/dining/orders/9/deliver").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"settlement\":\"CARD\",\"cardToken\":\"tok_decline\"}"))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.detail").value("Card declined by issuer"));
+    }
+
+    @Test
+    void deliver_withoutSaying_howItIsPaid_is400() throws Exception {
+        mockMvc.perform(post("/api/v1/dining/orders/9/deliver").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.settlement").exists());
+    }
+
+    @Test
+    @WithMockUser(roles = "RECEPTIONIST")
+    void receptionists_printReceipts_butDontDeliver() throws Exception {
+        mockMvc.perform(get("/api/v1/dining/orders/9/receipt")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/dining/orders/9/deliver").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"settlement\":\"CASH\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "GUEST")
+    void guests_getReceiptsThroughTheirOwnEndpoint_notThisOne() throws Exception {
+        mockMvc.perform(get("/api/v1/dining/orders/9/receipt")).andExpect(status().isForbidden());
+    }
 }

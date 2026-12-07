@@ -1,11 +1,13 @@
 package com.gulfshore.pms.controller;
 
+import com.gulfshore.pms.dto.request.DeliverRequest;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
 import com.gulfshore.pms.dto.request.TableReservationRequest;
 import com.gulfshore.pms.dto.request.UpdateOrderStatusRequest;
 import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import com.gulfshore.pms.dto.response.MenuItemResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
+import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.TableReservationResponse;
 import com.gulfshore.pms.service.DiningService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -61,6 +63,20 @@ public class DiningController {
     @Operation(summary = "Move an order along; DELIVERED posts it to the guest's folio")
     public OrderResponse updateStatus(@PathVariable Long id, @Valid @RequestBody UpdateOrderStatusRequest request) {
         return diningService.updateStatus(id, request.status());
+    }
+
+    @PostMapping("/orders/{id}/deliver")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','FNB_STAFF')")
+    @Operation(summary = "Hand over an order: charge it to the room, or take card (tok_visa / tok_decline) or cash at the door")
+    public OrderResponse deliver(@PathVariable Long id, @Valid @RequestBody DeliverRequest request) {
+        return diningService.deliver(id, request);
+    }
+
+    @GetMapping("/orders/{id}/receipt")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RECEPTIONIST','FNB_STAFF')")
+    @Operation(summary = "Receipt of a delivered order")
+    public ReceiptResponse receipt(@PathVariable Long id) {
+        return diningService.receipt(id);
     }
 
     @PostMapping("/tables")

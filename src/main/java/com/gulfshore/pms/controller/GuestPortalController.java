@@ -1,7 +1,10 @@
 package com.gulfshore.pms.controller;
 
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
+import com.gulfshore.pms.dto.request.GuestOrderRequest;
 import com.gulfshore.pms.dto.response.GuestResponse;
+import com.gulfshore.pms.dto.response.OrderResponse;
+import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.service.GuestPortalService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,6 +52,31 @@ public class GuestPortalController {
     @Operation(summary = "Book a stay for myself; the card (tok_visa / tok_decline) guarantees it and is charged at the resort")
     public ReservationResponse book(Authentication authentication, @Valid @RequestBody GuestBookingRequest request) {
         return portalService.book(authentication.getName(), request);
+    }
+
+    @GetMapping("/stay")
+    @Operation(summary = "The stay I'm checked in to now (404 if none)")
+    public ReservationResponse stay(Authentication authentication) {
+        return portalService.currentStay(authentication.getName());
+    }
+
+    @PostMapping("/orders")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Order room service to my room (menu: GET /api/v1/dining/menu)")
+    public OrderResponse order(Authentication authentication, @Valid @RequestBody GuestOrderRequest request) {
+        return portalService.order(authentication.getName(), request);
+    }
+
+    @GetMapping("/orders")
+    @Operation(summary = "My room service orders, newest first, with their status")
+    public List<OrderResponse> orders(Authentication authentication) {
+        return portalService.myOrders(authentication.getName());
+    }
+
+    @GetMapping("/orders/{id}/receipt")
+    @Operation(summary = "Receipt of one of my delivered orders")
+    public ReceiptResponse receipt(Authentication authentication, @PathVariable Long id) {
+        return portalService.receipt(authentication.getName(), id);
     }
 
     @PatchMapping("/reservations/{id}/cancel")

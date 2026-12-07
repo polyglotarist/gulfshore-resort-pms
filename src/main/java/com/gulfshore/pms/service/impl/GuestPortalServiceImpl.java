@@ -2,9 +2,14 @@ package com.gulfshore.pms.service.impl;
 
 import com.gulfshore.pms.dto.request.CreateReservationRequest;
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
+import com.gulfshore.pms.dto.request.GuestOrderRequest;
+import com.gulfshore.pms.dto.request.PlaceOrderRequest;
 import com.gulfshore.pms.dto.response.GuestResponse;
+import com.gulfshore.pms.dto.response.OrderResponse;
+import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.entity.Guest;
+import com.gulfshore.pms.enums.ReservationStatus;
 import com.gulfshore.pms.exception.BusinessRuleException;
 import com.gulfshore.pms.exception.PaymentDeclinedException;
 import com.gulfshore.pms.exception.ResourceNotFoundException;
@@ -12,6 +17,7 @@ import com.gulfshore.pms.integration.PaymentGateway;
 import com.gulfshore.pms.integration.PaymentResult;
 import com.gulfshore.pms.mapper.GuestMapper;
 import com.gulfshore.pms.repository.GuestRepository;
+import com.gulfshore.pms.service.DiningService;
 import com.gulfshore.pms.service.GuestPortalService;
 import com.gulfshore.pms.service.ReservationService;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +40,7 @@ public class GuestPortalServiceImpl implements GuestPortalService {
     private final GuestMapper guestMapper;
     private final ReservationService reservationService;
     private final PaymentGateway paymentGateway;
+    private final DiningService diningService;
 
     @Override
     public GuestResponse profile(String email) {
@@ -76,6 +83,34 @@ public class GuestPortalServiceImpl implements GuestPortalService {
             throw new ResourceNotFoundException("Reservation", reservationId);
         }
         return reservationService.cancel(reservationId);
+    }
+
+    @Override
+    public ReservationResponse currentStay(String email) {
+        return myReservations(email).stream()
+                .filter(r -> r.status() == ReservationStatus.CHECKED_IN)
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("You're not checked in, so room service isn't open to you yet"));
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse order(String email, GuestOrderRequest request) {
+        ReservationResponse stay = currentStay(email);
+        return diningService.placeOrder(new PlaceOrderRequest(stay.id(), request.lines(), request.notes()));
+    }
+
+    @Override
+    public List<OrderResponse> myOrders(String email) {
+        return diningService.ordersForGuest(guestFor(email).getId());
+    }
+
+    @Override
+    public ReceiptResponse receipt(String email, Long orderId) {
+        if (myOrders(email).stream().noneMatch(o -> o.id().equals(orderId))) {
+            throw new ResourceNotFoundException("Order", orderId);
+        }
+        return diningService.receipt(orderId);
     }
 
     private Guest guestFor(String email) {

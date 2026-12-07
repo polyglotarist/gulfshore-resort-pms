@@ -1,7 +1,10 @@
 package com.gulfshore.pms.service;
 
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
+import com.gulfshore.pms.dto.request.GuestOrderRequest;
 import com.gulfshore.pms.dto.response.GuestResponse;
+import com.gulfshore.pms.dto.response.OrderResponse;
+import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 
 import java.util.List;
@@ -16,4 +19,15 @@ public interface GuestPortalService {
     ReservationResponse book(String email, GuestBookingRequest request);
 
     ReservationResponse cancel(String email, Long reservationId);
+
+    /** The stay the guest is checked in to now; 404 if none. */
+    ReservationResponse currentStay(String email);
+
+    /** Room service to the room they're checked in to. */
+    OrderResponse order(String email, GuestOrderRequest request);
+
+    List<OrderResponse> myOrders(String email);
+
+    /** The receipt of one of their own delivered orders. */
+    ReceiptResponse receipt(String email, Long orderId);
 }

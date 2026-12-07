@@ -15,6 +15,9 @@ public interface RoomServiceOrderRepository extends JpaRepository<RoomServiceOrd
     List<RoomServiceOrder> findByStatusInOrderByPlacedAtAsc(Collection<OrderStatus> statuses);
 
     @Override
-    @EntityGraph(attributePaths = {"reservation", "reservation.room", "lines", "lines.menuItem"})
+    @EntityGraph(attributePaths = {"reservation", "reservation.room", "reservation.guest", "lines", "lines.menuItem"})
     Optional<RoomServiceOrder> findById(Long id);
+
+    @EntityGraph(attributePaths = {"reservation", "reservation.room", "lines", "lines.menuItem"})
+    List<RoomServiceOrder> findByReservationGuestIdOrderByPlacedAtDesc(Long guestId);
 }

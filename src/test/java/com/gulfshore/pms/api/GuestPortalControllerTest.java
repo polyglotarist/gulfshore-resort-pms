@@ -74,4 +74,32 @@ class GuestPortalControllerTest {
     void signedOut_is401() throws Exception {
         mockMvc.perform(get("/api/v1/me/profile")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @WithMockUser(username = "amelia.hart@example.com", roles = "GUEST")
+    void aGuest_ordersRoomService() throws Exception {
+        mockMvc.perform(post("/api/v1/me/orders").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lines\":[{\"menuItemId\":5,\"quantity\":2}],\"notes\":\"No onions\"}"))
+                .andExpect(status().isCreated());
+        org.mockito.Mockito.verify(portalService).order(eq("amelia.hart@example.com"), any());
+    }
+
+    @Test
+    @WithMockUser(roles = "GUEST")
+    void anEmptyOrder_is400() throws Exception {
+        mockMvc.perform(post("/api/v1/me/orders").contentType(MediaType.APPLICATION_JSON).content("{\"lines\":[]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.lines").exists());
+    }
+
+    @Test
+    @WithMockUser(username = "amelia.hart@example.com", roles = "GUEST")
+    void notCheckedIn_isExplained() throws Exception {
+        when(portalService.currentStay("amelia.hart@example.com"))
+                .thenThrow(new com.gulfshore.pms.exception.ResourceNotFoundException("You're not checked in, so room service isn't open to you yet"));
+
+        mockMvc.perform(get("/api/v1/me/stay"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("You're not checked in, so room service isn't open to you yet"));
+    }
 }

@@ -1,5 +1,6 @@
 package com.gulfshore.pms.dto.response;
 
+import com.gulfshore.pms.enums.OrderSettlement;
 import com.gulfshore.pms.enums.OrderStatus;
 
 import java.math.BigDecimal;
@@ -15,5 +16,9 @@ public record OrderResponse(
         BigDecimal total,
         String notes,
         Instant placedAt,
-        Instant deliveredAt) {
+        Instant deliveredAt,
+        /** Set on delivery. */
+        BigDecimal tax,
+        OrderSettlement settlement,
+        String paymentRef) {
 }
