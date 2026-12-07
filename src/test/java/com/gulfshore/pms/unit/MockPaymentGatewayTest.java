@@ -40,4 +40,12 @@ class MockPaymentGatewayTest {
         assertThat(result.approved()).isFalse();
         assertThat(result.message()).contains("card token is required");
     }
+
+    @Test
+    void verify_checksTheCardWithoutAReference() {
+        assertThat(gateway.verify("tok_visa").approved()).isTrue();
+        assertThat(gateway.verify("tok_visa").transactionRef()).isNull();
+        assertThat(gateway.verify("tok_decline").message()).isEqualTo("Card declined by issuer");
+        assertThat(gateway.verify(" ").approved()).isFalse();
+    }
 }
