@@ -1,5 +1,6 @@
 package com.gulfshore.pms.entity;
 
+import com.gulfshore.pms.enums.OrderSettlement;
 import com.gulfshore.pms.enums.OrderStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -35,6 +36,16 @@ public class RoomServiceOrder extends BaseEntity {
     private Instant placedAt;
 
     private Instant deliveredAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private OrderSettlement settlement;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal tax;
+
+    @Column(length = 64)
+    private String paymentRef;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderLine> lines = new ArrayList<>();

@@ -93,6 +93,20 @@ class FolioServiceImplTest {
     }
 
     @Test
+    void chargeAndPayForAReservation_returnTheChargeWithTax_andThePaymentWithItsReference() {
+        when(folioRepository.findByReservationId(9L)).thenReturn(Optional.of(folio));
+        when(paymentGateway.charge(any(), any(), eq("tok_visa"))).thenReturn(new PaymentResult(true, "MOCK-7", "Approved"));
+
+        var charge = service.postCharge(9L, ChargeOutlet.ROOM_SERVICE, "Room service order #9", new BigDecimal("64.00"));
+        var payment = service.payForReservation(9L, new PaymentRequest(PaymentMethod.CARD, new BigDecimal("71.36"), "tok_visa"));
+
+        assertThat(charge.taxAmount()).isEqualByComparingTo("7.36");
+        assertThat(payment.transactionRef()).isEqualTo("MOCK-7");
+        assertThat(payment.amount()).isEqualByComparingTo("71.36");
+        assertThat(folio.balance()).isEqualByComparingTo("0");
+    }
+
+    @Test
     void pay_withCash_skipsTheGateway() {
         when(folioRepository.findById(1L)).thenReturn(Optional.of(folio));
         service.postCharge(1L, new PostChargeRequest(ChargeOutlet.RESTAURANT, "Dinner", new BigDecimal("40.00")));

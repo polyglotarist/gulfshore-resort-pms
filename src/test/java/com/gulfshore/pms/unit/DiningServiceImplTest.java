@@ -1,6 +1,15 @@
 package com.gulfshore.pms.unit;
 
+import com.gulfshore.pms.dto.request.DeliverRequest;
 import com.gulfshore.pms.dto.request.OrderLineRequest;
+import com.gulfshore.pms.dto.request.PaymentRequest;
+import com.gulfshore.pms.dto.response.ChargeResponse;
+import com.gulfshore.pms.dto.response.FolioResponse;
+import com.gulfshore.pms.dto.response.PaymentResponse;
+import com.gulfshore.pms.dto.response.ReceiptResponse;
+import com.gulfshore.pms.enums.OrderSettlement;
+import com.gulfshore.pms.enums.PaymentMethod;
+import com.gulfshore.pms.exception.PaymentDeclinedException;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
 import com.gulfshore.pms.dto.request.TableReservationRequest;
 import com.gulfshore.pms.dto.response.OrderResponse;
@@ -40,6 +49,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -119,15 +129,111 @@ class DiningServiceImplTest {
                 .hasMessageContaining("not available");
     }
 
+    /** What the folio answers when the order's 64.00 is posted: tax 11.5% = 7.36. */
+    private void folioPostsTheCharge() {
+        when(folioService.postCharge(5L, ChargeOutlet.ROOM_SERVICE, "Room service order #9", new BigDecimal("64.00")))
+                .thenReturn(new ChargeResponse(1L, ChargeOutlet.ROOM_SERVICE, "Room service order #9",
+                        new BigDecimal("64.00"), new BigDecimal("7.36"), Instant.now()));
+    }
+
     @Test
-    void delivered_postsChargeToFolio() {
+    void delivered_postsChargeToFolio_asARoomCharge() {
         RoomServiceOrder order = order(OrderStatus.PREPARING);
         when(orderRepository.findById(9L)).thenReturn(Optional.of(order));
+        folioPostsTheCharge();
 
         service.updateStatus(9L, OrderStatus.DELIVERED);
 
-        verify(folioService).postCharge(5L, ChargeOutlet.ROOM_SERVICE, "Room service order #9", new BigDecimal("64.00"));
         assertThat(order.getDeliveredAt()).isNotNull();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(order.getSettlement()).isEqualTo(OrderSettlement.ROOM_CHARGE);
+        assertThat(order.getTax()).isEqualByComparingTo("7.36");
+        verify(folioService, never()).payForReservation(any(), any());
+    }
+
+    @Test
+    void deliver_paidByCard_takesTheTotalWithTaxAndKeepsTheReference() {
+        RoomServiceOrder order = order(OrderStatus.PREPARING);
+        when(orderRepository.findById(9L)).thenReturn(Optional.of(order));
+        folioPostsTheCharge();
+        when(folioService.payForReservation(5L, new PaymentRequest(PaymentMethod.CARD, new BigDecimal("71.36"), "tok_visa")))
+                .thenReturn(new PaymentResponse(3L, PaymentMethod.CARD, new BigDecimal("71.36"), "MOCK-1234ABCD", Instant.now()));
+
+        OrderResponse delivered = service.deliver(9L, new DeliverRequest(OrderSettlement.CARD, "tok_visa"));
+
+        assertThat(delivered.settlement()).isEqualTo(OrderSettlement.CARD);
+        assertThat(delivered.paymentRef()).isEqualTo("MOCK-1234ABCD");
+        assertThat(delivered.status()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
+    void deliver_paidInCash_isRecordedAsCash() {
+        RoomServiceOrder order = order(OrderStatus.PREPARING);
+        when(orderRepository.findById(9L)).thenReturn(Optional.of(order));
+        folioPostsTheCharge();
+        when(folioService.payForReservation(eq(5L), any()))
+                .thenReturn(new PaymentResponse(3L, PaymentMethod.CASH, new BigDecimal("71.36"), "CASH-1", Instant.now()));
+
+        service.deliver(9L, new DeliverRequest(OrderSettlement.CASH, null));
+
+        verify(folioService).payForReservation(5L, new PaymentRequest(PaymentMethod.CASH, new BigDecimal("71.36"), null));
+        assertThat(order.getSettlement()).isEqualTo(OrderSettlement.CASH);
+    }
+
+    @Test
+    void deliver_withADeclinedCard_leavesTheOrderPreparing() {
+        RoomServiceOrder order = order(OrderStatus.PREPARING);
+        when(orderRepository.findById(9L)).thenReturn(Optional.of(order));
+        folioPostsTheCharge();
+        when(folioService.payForReservation(eq(5L), any())).thenThrow(new PaymentDeclinedException("Card declined by issuer"));
+
+        assertThatThrownBy(() -> service.deliver(9L, new DeliverRequest(OrderSettlement.CARD, "tok_decline")))
+                .isInstanceOf(PaymentDeclinedException.class);
+        // in the app the transaction is rolled back too, charge included (see DiningIT)
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PREPARING);
+        assertThat(order.getSettlement()).isNull();
+    }
+
+    @Test
+    void deliver_anOrderNotYetBeingPrepared_isRefused() {
+        when(orderRepository.findById(9L)).thenReturn(Optional.of(order(OrderStatus.PLACED)));
+
+        assertThatThrownBy(() -> service.deliver(9L, new DeliverRequest(OrderSettlement.ROOM_CHARGE, null)))
+                .isInstanceOf(BusinessRuleException.class);
+        verify(folioService, never()).postCharge(any(), any(), any(), any());
+    }
+
+    @Test
+    void receipt_ofADeliveredOrder_addsTheTax_andSaysHowItWasPaid() {
+        Guest guest = new Guest();
+        guest.setFirstName("Amelia");
+        guest.setLastName("Hart");
+        reservation.setGuest(guest);
+        reservation.setConfirmationCode("GSABC12345");
+        RoomServiceOrder order = order(OrderStatus.DELIVERED);
+        order.setTax(new BigDecimal("7.36"));
+        order.setSettlement(OrderSettlement.CARD);
+        order.setPaymentRef("MOCK-1234ABCD");
+        when(orderRepository.findById(9L)).thenReturn(Optional.of(order));
+        when(folioService.getByReservation(5L)).thenReturn(new FolioResponse(1L, 5L, "GSABC12345", null, "USD",
+                List.of(), List.of(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
+
+        ReceiptResponse receipt = service.receipt(9L);
+
+        assertThat(receipt.receiptNumber()).isEqualTo("RS-000009");
+        assertThat(receipt.guestName()).isEqualTo("Amelia Hart");
+        assertThat(receipt.roomNumber()).isEqualTo("412");
+        assertThat(receipt.subtotal()).isEqualByComparingTo("64.00");
+        assertThat(receipt.total()).isEqualByComparingTo("71.36");
+        assertThat(receipt.settlement()).isEqualTo(OrderSettlement.CARD);
+        assertThat(receipt.paymentRef()).isEqualTo("MOCK-1234ABCD");
+    }
+
+    @Test
+    void receipt_beforeDelivery_isRefused() {
+        when(orderRepository.findById(9L)).thenReturn(Optional.of(order(OrderStatus.PREPARING)));
+
+        assertThatThrownBy(() -> service.receipt(9L)).hasMessageContaining("once the order is delivered");
     }
 
     @Test

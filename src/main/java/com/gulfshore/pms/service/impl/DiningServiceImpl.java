@@ -1,11 +1,16 @@
 package com.gulfshore.pms.service.impl;
 
+import com.gulfshore.pms.dto.request.DeliverRequest;
 import com.gulfshore.pms.dto.request.OrderLineRequest;
+import com.gulfshore.pms.dto.request.PaymentRequest;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
 import com.gulfshore.pms.dto.request.TableReservationRequest;
 import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import com.gulfshore.pms.dto.response.MenuItemResponse;
+import com.gulfshore.pms.dto.response.ChargeResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
+import com.gulfshore.pms.dto.response.PaymentResponse;
+import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.TableReservationResponse;
 import com.gulfshore.pms.entity.MenuItem;
 import com.gulfshore.pms.entity.OrderLine;
@@ -13,7 +18,9 @@ import com.gulfshore.pms.entity.Reservation;
 import com.gulfshore.pms.entity.RoomServiceOrder;
 import com.gulfshore.pms.entity.TableReservation;
 import com.gulfshore.pms.enums.ChargeOutlet;
+import com.gulfshore.pms.enums.OrderSettlement;
 import com.gulfshore.pms.enums.OrderStatus;
+import com.gulfshore.pms.enums.PaymentMethod;
 import com.gulfshore.pms.enums.ReservationStatus;
 import com.gulfshore.pms.exception.BusinessRuleException;
 import com.gulfshore.pms.exception.ResourceNotFoundException;
@@ -109,14 +116,63 @@ public class DiningServiceImpl implements DiningService {
         if (!order.getStatus().canMoveTo(next)) {
             throw new BusinessRuleException("Order " + orderId + " can't go from " + order.getStatus() + " to " + next);
         }
-        order.setStatus(next);
         if (next == OrderStatus.DELIVERED) {
-            order.setDeliveredAt(clock.instant());
-            folioService.postCharge(order.getReservation().getId(), ChargeOutlet.ROOM_SERVICE,
-                    "Room service order #" + order.getId(), order.getTotal());
+            return deliver(orderId, new DeliverRequest(OrderSettlement.ROOM_CHARGE, null));
         }
+        order.setStatus(next);
         log.info("Order {} is now {}", orderId, next);
         return diningMapper.toResponse(order);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse deliver(Long orderId, DeliverRequest request) {
+        RoomServiceOrder order = findOrder(orderId);
+        if (!order.getStatus().canMoveTo(OrderStatus.DELIVERED)) {
+            throw new BusinessRuleException("Order " + orderId + " can't go from " + order.getStatus() + " to DELIVERED");
+        }
+        Long reservationId = order.getReservation().getId();
+        // On the bill either way, so the folio lists every order; tax is worked out there
+        ChargeResponse charge = folioService.postCharge(reservationId, ChargeOutlet.ROOM_SERVICE,
+                "Room service order #" + order.getId(), order.getTotal());
+        order.setTax(charge.taxAmount());
+        if (request.settlement() != OrderSettlement.ROOM_CHARGE) {
+            PaymentMethod method = request.settlement() == OrderSettlement.CARD ? PaymentMethod.CARD : PaymentMethod.CASH;
+            // a declined card throws here and the whole delivery, charge included, is rolled back
+            PaymentResponse payment = folioService.payForReservation(reservationId,
+                    new PaymentRequest(method, charge.amount().add(charge.taxAmount()), request.cardToken()));
+            order.setPaymentRef(payment.transactionRef());
+        }
+        order.setSettlement(request.settlement());
+        order.setStatus(OrderStatus.DELIVERED);
+        order.setDeliveredAt(clock.instant());
+        log.info("Order {} delivered, {}", orderId, request.settlement());
+        return diningMapper.toResponse(order);
+    }
+
+    @Override
+    public ReceiptResponse receipt(Long orderId) {
+        RoomServiceOrder order = findOrder(orderId);
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw new BusinessRuleException("A receipt is issued once the order is delivered");
+        }
+        Reservation stay = order.getReservation();
+        BigDecimal tax = order.getTax() == null ? BigDecimal.ZERO : order.getTax();
+        OrderResponse lines = diningMapper.toResponse(order);
+        return new ReceiptResponse("RS-%06d".formatted(order.getId()), order.getId(),
+                stay.getGuest().getFirstName() + " " + stay.getGuest().getLastName(), stay.getRoom().getNumber(),
+                stay.getConfirmationCode(), order.getPlacedAt(), order.getDeliveredAt(), lines.lines(),
+                order.getTotal(), tax, order.getTotal().add(tax), folioService.getByReservation(stay.getId()).currency(),
+                order.getSettlement(), order.getPaymentRef());
+    }
+
+    @Override
+    public List<OrderResponse> ordersForGuest(Long guestId) {
+        return orderRepository.findByReservationGuestIdOrderByPlacedAtDesc(guestId).stream().map(diningMapper::toResponse).toList();
+    }
+
+    private RoomServiceOrder findOrder(Long orderId) {
+        return orderRepository.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
     }
 
     @Override
