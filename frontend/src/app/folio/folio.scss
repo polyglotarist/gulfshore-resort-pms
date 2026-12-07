@@ -114,3 +114,12 @@ mat-card-header {
 .error {
   color: var(--mat-sys-error);
 }
+
+.heading .spacer {
+  flex: 1;
+}
+
+.letterhead {
+  margin-bottom: 12px;
+  font: var(--mat-sys-title-medium);
+}

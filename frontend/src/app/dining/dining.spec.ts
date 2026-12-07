@@ -6,21 +6,29 @@ import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatTabGroupHarness } from '@angular/material/tabs/testing';
 import { Dining } from './dining';
+import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { DeliverDialog } from './deliver-dialog';
 import { Role, RoomServiceOrder } from '../core/api/models';
+import { order } from '../../testing/orders';
 import { isoDate } from '../shared/dates';
 import { fakeToken } from '../../testing/tokens';
 
 describe('Dining', () => {
   let http: HttpTestingController;
 
-  const order = (id: number, status: RoomServiceOrder['status'], room: string): RoomServiceOrder => ({
-    id, reservationId: id, roomNumber: room, status, notes: null, placedAt: new Date().toISOString(), deliveredAt: null,
-    lines: [{ menuItemName: 'Blackened Grouper Sandwich', quantity: 1, unitPrice: 24, lineTotal: 24 }], total: 24,
-  });
+  /** What the delivery dialog closes with; undefined is "Not yet". */
+  let delivered: RoomServiceOrder | undefined;
+  const open = vi.fn(() => ({ afterClosed: () => of(delivered) }));
 
   async function render(role: Role) {
     sessionStorage.setItem('gulfshore.token', fakeToken(role));
-    TestBed.configureTestingModule({ imports: [Dining], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    open.mockClear();
+    TestBed.configureTestingModule({
+      imports: [Dining],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: MatDialog, useValue: { open } }],
+    });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Dining);
     await fixture.whenStable();
@@ -32,7 +40,7 @@ describe('Dining', () => {
     sessionStorage.clear();
   });
 
-  it('kitchen staff see new and preparing orders and move one along', async () => {
+  it('kitchen staff see new and preparing orders, start one and deliver another', async () => {
     const fixture = await render('FNB_STAFF');
     http.expectOne('/api/v1/dining/orders/open').flush([order(1, 'PLACED', '412'), order(2, 'PREPARING', '916')]);
     http.expectOne('/api/v1/dining/menu').flush([]);
@@ -44,12 +52,33 @@ describe('Dining', () => {
     expect(el.querySelector('[data-column=New] .room')!.textContent).toContain('412');
     expect(el.querySelector('[data-column=Preparing] .room')!.textContent).toContain('916');
 
+    (el.querySelector('[data-order="1"] .start') as HTMLButtonElement).click();
+    const start = http.expectOne('/api/v1/dining/orders/1/status');
+    expect(start.request.body).toEqual({ status: 'PREPARING' });
+    start.flush(order(1, 'PREPARING', '412'));
+    await fixture.whenStable();
+    expect(el.querySelectorAll('[data-column=Preparing] .order').length).toBe(2);
+
+    // how it's paid is settled in the dialog, which does the delivering
+    delivered = order(2, 'DELIVERED', '916', { settlement: 'CARD', paymentRef: 'MOCK-1' });
     (el.querySelector('[data-order="2"] .deliver') as HTMLButtonElement).click();
-    const req = http.expectOne('/api/v1/dining/orders/2/status');
-    expect(req.request.body).toEqual({ status: 'DELIVERED' });
-    req.flush(order(2, 'DELIVERED', '916'));
+    expect(open).toHaveBeenCalledWith(DeliverDialog, expect.objectContaining({ data: expect.objectContaining({ id: 2 }) }));
     await fixture.whenStable();
     expect(el.querySelector('[data-order="2"]')).toBeNull();
+  });
+
+  it('an order stays in the queue when the dialog is closed without delivering', async () => {
+    const fixture = await render('FNB_STAFF');
+    http.expectOne('/api/v1/dining/orders/open').flush([order(2, 'PREPARING', '916')]);
+    http.expectOne('/api/v1/dining/menu').flush([]);
+    http.expectOne('/api/v1/dining/in-house').flush([]);
+    http.expectOne((r) => r.url === '/api/v1/dining/tables').flush([]);
+    await fixture.whenStable();
+
+    delivered = undefined;
+    (fixture.nativeElement.querySelector('[data-order="2"] .deliver') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-order="2"]')).not.toBeNull();
   });
 
   it('a receptionist takes orders but never loads the kitchen queue', async () => {

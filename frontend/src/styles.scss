@@ -48,3 +48,30 @@ h1, h2, h3 {
   color: var(--mat-sys-on-surface-variant);
   margin: 0 0 24px;
 }
+
+// Printing a receipt or a bill: just the page, none of the app around it
+@media print {
+  .no-print,
+  .mat-drawer,
+  mat-toolbar,
+  app-stay-layout > .top,
+  app-stay-layout > footer {
+    display: none !important;
+  }
+  .mat-drawer-content {
+    margin-left: 0 !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+// Shown only on paper, e.g. a bill's letterhead
+.print-only {
+  display: none;
+}
+@media print {
+  .print-only {
+    display: block;
+  }
+}

@@ -19,7 +19,7 @@ import { Guest, RatePlan, RoomType } from '../core/api/models';
 import { GuestsService } from '../core/api/guests.service';
 import { ReservationsService } from '../core/api/reservations.service';
 import { RoomsService } from '../core/api/rooms.service';
-import { TAX_RATE } from '../availability/availability';
+import { TAX_RATE } from '../shared/tax';
 import { addDays, isoDate, nights, parseIsoDate } from '../shared/dates';
 import { RATE_PLANS, nightlyRate } from '../shared/rate-plans';
 

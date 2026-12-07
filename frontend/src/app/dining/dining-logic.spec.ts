@@ -1,5 +1,6 @@
 import { MenuItem } from '../core/api/models';
-import { SEATINGS, basketTotal, byCategory, minutesSince, reservedAt } from './dining-logic';
+import { SEATINGS, basketLines, basketTotal, byCategory, minutesSince, reservedAt } from './dining-logic';
+import { taxOn } from '../shared/tax';
 
 const item = (id: number, category: MenuItem['category'], price: number): MenuItem => ({ id, name: `Item ${id}`, category, price });
 
@@ -27,5 +28,16 @@ describe('dining logic', () => {
     const now = Date.parse('2026-12-05T19:45:30Z');
     expect(minutesSince('2026-12-05T19:00:00Z', now)).toBe(45);
     expect(minutesSince('2026-12-05T20:00:00Z', now)).toBe(0);
+  });
+
+  it('turns the basket into order lines, leaving out items taken back to zero', () => {
+    expect(basketLines({ 5: 2, 6: 0, 7: 1 })).toEqual([{ menuItemId: 5, quantity: 2 }, { menuItemId: 7, quantity: 1 }]);
+  });
+
+  it('works out tax like the folio does: to the cent, halves up', () => {
+    expect(taxOn(28)).toBe(3.22);
+    expect(taxOn(64)).toBe(7.36);
+    // 1.00 * 11.5% = 0.115 -> 0.12
+    expect(taxOn(1)).toBe(0.12);
   });
 });

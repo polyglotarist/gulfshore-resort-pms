@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { InHouseGuest, MenuItem, OrderStatus, RoomServiceOrder, TableBooking } from './models';
+import { SILENT } from './http-context';
+import { InHouseGuest, MenuItem, OrderSettlement, OrderStatus, Receipt, RoomServiceOrder, TableBooking } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class DiningService {
@@ -23,6 +24,19 @@ export class DiningService {
   /** The kitchen queue: placed and preparing orders, oldest first. */
   openOrders(): Observable<RoomServiceOrder[]> {
     return this.http.get<RoomServiceOrder[]>('/api/v1/dining/orders/open');
+  }
+
+  /**
+   * Hands an order over: always posted to the folio with tax; CARD or CASH is also paid there and then.
+   * A declined card is a 402 and nothing changes; the dialog shows the reason itself.
+   */
+  deliver(orderId: number, settlement: OrderSettlement, cardToken: string | null): Observable<RoomServiceOrder> {
+    return this.http.post<RoomServiceOrder>(`/api/v1/dining/orders/${orderId}/deliver`, { settlement, cardToken },
+      { context: new HttpContext().set(SILENT, true) });
+  }
+
+  receipt(orderId: number): Observable<Receipt> {
+    return this.http.get<Receipt>(`/api/v1/dining/orders/${orderId}/receipt`);
   }
 
   /** DELIVERED also posts the order to the guest's folio. */

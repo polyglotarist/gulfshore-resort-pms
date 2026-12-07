@@ -1,0 +1,96 @@
+<h1>Room service</h1>
+
+@if (stay() === undefined) {
+  <mat-spinner diameter="40" />
+} @else if (stay() === null) {
+  @if (problem(); as p) {
+    <p class="problem" role="alert">{{ p }}</p>
+  } @else {
+    <mat-card appearance="outlined" class="closed" data-testid="not-in-house">
+      <mat-icon>room_service</mat-icon>
+      <div>
+        <strong>Room service opens once you've checked in.</strong>
+        <p class="muted">Then you can order from here and we'll bring it to your room.</p>
+        <a mat-stroked-button routerLink="/stay/trips">My trips</a>
+      </div>
+    </mat-card>
+  }
+} @else {
+  <p class="muted">Delivered to room <strong>{{ stay()!.roomNumber }}</strong>. Charge it to the room or pay at the door.</p>
+
+  <div class="layout">
+    <section class="menu">
+      @for (course of courses(); track course.category) {
+        <h2>{{ course.label }}</h2>
+        <div class="items">
+          @for (item of course.items; track item.id) {
+            <mat-card appearance="outlined" class="item" [class.chosen]="qty(item) > 0" [attr.data-item]="item.id">
+              <div class="what">
+                <strong>{{ item.name }}</strong>
+                <span class="price">{{ item.price | currency }}</span>
+              </div>
+              <div class="qty">
+                @if (qty(item) > 0) {
+                  <button mat-icon-button (click)="change(item, -1)" [attr.aria-label]="'One less ' + item.name"><mat-icon>remove</mat-icon></button>
+                  <span class="n">{{ qty(item) }}</span>
+                }
+                <button mat-icon-button class="add" (click)="change(item, 1)" [attr.aria-label]="'Add ' + item.name"><mat-icon>add</mat-icon></button>
+              </div>
+            </mat-card>
+          }
+        </div>
+      }
+    </section>
+
+    <aside>
+      <mat-card appearance="outlined" class="basket">
+        <h2>Your order</h2>
+        @for (item of basket(); track item.id) {
+          <div class="row"><span>{{ qty(item) }}× {{ item.name }}</span><span>{{ qty(item) * item.price | currency }}</span></div>
+        } @empty {
+          <p class="muted">Nothing yet. Add something from the menu.</p>
+        }
+        @if (itemCount() > 0) {
+          <div class="row sub"><span>Subtotal</span><span>{{ subtotal() | currency }}</span></div>
+          <div class="row sub"><span>Tax 11.5%</span><span>{{ tax() | currency }}</span></div>
+          <div class="row total"><span>Total</span><span data-basket-total>{{ subtotal() + tax() | currency }}</span></div>
+          <mat-form-field appearance="outline" class="notes">
+            <mat-label>Notes for the kitchen</mat-label>
+            <input matInput [(ngModel)]="notes" maxlength="255" placeholder="No onions, extra napkins…" />
+          </mat-form-field>
+        }
+        <button mat-flat-button class="place" (click)="placeOrder()" [disabled]="itemCount() === 0 || placing()">Send to the kitchen</button>
+      </mat-card>
+
+      <h2>Your orders</h2>
+      @for (o of orders(); track o.id) {
+        <mat-card appearance="outlined" class="order" [attr.data-order]="o.id">
+          <div class="row">
+            <span class="muted">{{ o.placedAt | date: 'MMM d, h:mm a' }}</span>
+            <span class="status-pill" [class]="status[o.status].css">{{ status[o.status].label }}</span>
+          </div>
+          <div class="lines">
+            @for (l of o.lines; track $index) { <span>{{ l.quantity }}× {{ l.menuItemName }}</span> }
+          </div>
+          @if (o.status !== 'CANCELLED') {
+            <ol class="track" aria-label="Order progress">
+              @for (s of steps; track s; let i = $index) {
+                <li [class.done]="step(o) >= i">{{ status[s].label }}</li>
+              }
+            </ol>
+          }
+          @if (o.status === 'DELIVERED') {
+            <div class="row">
+              <span class="muted">{{ settlement[o.settlement ?? 'ROOM_CHARGE'] }}</span>
+              <a mat-button class="receipt" [routerLink]="['/stay/receipts', o.id]"><mat-icon>receipt_long</mat-icon>Receipt</a>
+            </div>
+          } @else {
+            <div class="row"><span class="muted">Total before tax</span><span>{{ o.total | currency }}</span></div>
+          }
+        </mat-card>
+      } @empty {
+        <p class="muted">No orders this stay yet.</p>
+      }
+    </aside>
+  </div>
+}

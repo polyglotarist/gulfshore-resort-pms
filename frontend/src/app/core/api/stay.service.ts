@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SILENT } from './http-context';
-import { Guest, GuestBookingRequest, Reservation, RoomType, StayOption } from './models';
+import { Guest, GuestBookingRequest, MenuItem, Receipt, Reservation, RoomServiceOrder, RoomType, StayOption } from './models';
 
 export interface StaySearch {
   checkIn: string;
@@ -44,5 +44,29 @@ export class StayService {
 
   cancel(id: number): Observable<Reservation> {
     return this.http.patch<Reservation>(`/api/v1/me/reservations/${id}/cancel`, {});
+  }
+
+  // ---- in house: room service ----
+
+  /** The stay the guest is checked in to now; 404 when they aren't (the page says so itself). */
+  currentStay(): Observable<Reservation> {
+    return this.http.get<Reservation>('/api/v1/me/stay', { context: new HttpContext().set(SILENT, true) });
+  }
+
+  menu(): Observable<MenuItem[]> {
+    return this.http.get<MenuItem[]>('/api/v1/dining/menu');
+  }
+
+  /** Room service to the room the guest is checked in to. */
+  order(lines: { menuItemId: number; quantity: number }[], notes: string | null): Observable<RoomServiceOrder> {
+    return this.http.post<RoomServiceOrder>('/api/v1/me/orders', { lines, notes });
+  }
+
+  myOrders(): Observable<RoomServiceOrder[]> {
+    return this.http.get<RoomServiceOrder[]>('/api/v1/me/orders');
+  }
+
+  receipt(orderId: number): Observable<Receipt> {
+    return this.http.get<Receipt>(`/api/v1/me/orders/${orderId}/receipt`);
   }
 }
