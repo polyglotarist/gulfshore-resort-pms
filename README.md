@@ -68,6 +68,23 @@ The Docker image builds the Angular app and Spring Boot serves it from the same 
 
 Dev logins: `<role>@gulfshore.test` / `Admin123!` (admin, manager, receptionist, housekeeper, concierge, fnb_staff, spa_staff, guest).
 
+### Demo data
+
+On an empty database the `local` profile also fills in a believable week, so every screen has something to show:
+
+| Screen | What's there |
+|---|---|
+| Front desk | 2 arrivals still to check in, 2 departures due out (one has paid, one still owes for room service), 3 guests in house including a VIP in the penthouse |
+| Guests and bookings | 14 guests, 2 past stays, future stays, a returning guest, one late cancellation with a fee and one free cancellation |
+| Housekeeping | This morning's stayovers, some handed to `housekeeper@`, one in progress; room 812 out of order |
+| Dining | A room-service order waiting and one being prepared; tables tonight and tomorrow |
+| Staff | 7 more employees and this week's roster, with a night auditor on 23:00–07:00 |
+
+It is made through the real services, not SQL, so it follows the same rules as the app. To replay the past days, the seeder moves a dev-only clock back (`config/demo/DemoClock`), then returns it to the real time.
+- **When it runs:** only when the database has no guests, and never in tests or `prod`.
+- **Starting without it:** set `APP_DEMO_DATA=false`.
+- **Getting it into a database you've already used:** the seeder won't touch one that has guests, so start from an empty database. `docker compose down -v` gives you one, but it deletes all your local data.
+
 ## Production profile
 
 `prod` reads every setting from environment variables, writes JSON log lines and turns Swagger off unless `SWAGGER_ENABLED=true`. Dev users are only seeded in `local`.
@@ -93,7 +110,7 @@ Every request gets an `X-Correlation-Id` (reused from the caller or generated), 
 
 ```
 src/main/java/com/gulfshore/pms/
-├── config/        # Security, OpenAPI, CORS configuration
+├── config/        # Security, OpenAPI, CORS configuration; demo/ = local demo data
 ├── controller/    # REST controllers (DTOs in, DTOs out)
 ├── dto/request/   # Incoming payloads with validation
 ├── dto/response/  # Outgoing payloads
@@ -148,7 +165,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 15 – Room service and restaurant
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
-- [ ] Step 25 – Angular front end *(Gulfshore addition)*: login, layout, dashboard, rooms, availability, guests, booking, front desk, folio, housekeeping and dining done; staff next
+- [x] Step 25 – Angular front end *(Gulfshore addition)*: login, dashboard, rooms, availability, guests, booking, front desk, folio, housekeeping, dining, staff roster, my shifts, and local demo data
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention
