@@ -16,6 +16,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC = {
             "/api/v1/auth/**",
+            "/api/v1/public/**",            // the booking site: room types and prices, no login
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
             "/actuator/health", "/actuator/health/**",
             "/error"

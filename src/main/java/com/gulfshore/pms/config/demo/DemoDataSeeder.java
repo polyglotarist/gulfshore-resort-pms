@@ -15,6 +15,7 @@ import com.gulfshore.pms.dto.response.MenuItemResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.dto.response.TaskResponse;
+import com.gulfshore.pms.entity.AppUser;
 import com.gulfshore.pms.entity.Room;
 import com.gulfshore.pms.entity.RoomType;
 import com.gulfshore.pms.enums.ChargeOutlet;
@@ -22,8 +23,10 @@ import com.gulfshore.pms.enums.Department;
 import com.gulfshore.pms.enums.OrderStatus;
 import com.gulfshore.pms.enums.PaymentMethod;
 import com.gulfshore.pms.enums.RatePlan;
+import com.gulfshore.pms.enums.Role;
 import com.gulfshore.pms.enums.TaskStatus;
 import com.gulfshore.pms.enums.TaskType;
+import com.gulfshore.pms.repository.AppUserRepository;
 import com.gulfshore.pms.repository.GuestRepository;
 import com.gulfshore.pms.repository.RoomRepository;
 import com.gulfshore.pms.repository.RoomTypeRepository;
@@ -41,6 +44,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -74,9 +78,13 @@ import static com.gulfshore.pms.enums.RatePlan.NON_REFUNDABLE;
 public class DemoDataSeeder implements CommandLineRunner {
 
     private static final String CARD = "tok_visa";
+    /** Password of the demo guests who can sign in to the booking site. */
+    public static final String GUEST_PASSWORD = "Guest123!";
 
     private final DemoClock clock;
     private final GuestRepository guestRepository;
+    private final AppUserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final RoomRepository roomRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final GuestService guestService;
@@ -118,6 +126,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .filter(e -> "housekeeper@gulfshore.test".equals(e.email()))
                 .map(EmployeeResponse::id).findFirst().orElse(housekeeping.getFirst());
         List<GuestResponse> g = addGuests();
+        // Two of them can sign in to the booking site: Amelia has a stay coming up, Sofia is in house
+        guestLogin(g.get(0));
+        guestLogin(g.get(6));
 
         // Last week, replayed day by day
         clock.travelTo(today.minusDays(6), LocalTime.of(15, 10));
@@ -229,6 +240,14 @@ public class DemoDataSeeder implements CommandLineRunner {
         LocalDate born = LocalDate.of(1960 + (first.length() * 7 + last.length() * 3) % 40, 1 + last.length() % 12, 1 + first.length() * 2);
         return guestService.create(new GuestRequest(first, last, email, "+1 239 555 01" + (10 + last.length() * 3),
                 nationality, born, vip, pillow, allergies, requests));
+    }
+
+    private void guestLogin(GuestResponse guest) {
+        AppUser user = new AppUser();
+        user.setEmail(guest.email());
+        user.setPasswordHash(passwordEncoder.encode(GUEST_PASSWORD));
+        user.setRole(Role.GUEST);
+        userRepository.save(user);
     }
 
     private ReservationResponse book(GuestResponse guest, String type, LocalDate in, LocalDate out,

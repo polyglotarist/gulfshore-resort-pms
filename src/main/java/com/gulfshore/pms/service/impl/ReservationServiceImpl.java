@@ -30,7 +30,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -128,8 +127,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private Reservation newReservation(CreateReservationRequest req, Guest guest, Room room, RoomType type) {
-        BigDecimal nightly = type.getBaseRate().multiply(req.ratePlan().getMultiplier())
-                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal nightly = req.ratePlan().nightlyRate(type.getBaseRate());
         Reservation r = new Reservation();
         r.setConfirmationCode(ConfirmationCodes.next());
         r.setGuest(guest);

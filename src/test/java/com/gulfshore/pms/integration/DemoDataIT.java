@@ -11,6 +11,7 @@ import com.gulfshore.pms.enums.ReservationStatus;
 import com.gulfshore.pms.enums.RoomStatus;
 import com.gulfshore.pms.enums.TaskType;
 import com.gulfshore.pms.repository.GuestRepository;
+import com.gulfshore.pms.service.GuestPortalService;
 import com.gulfshore.pms.repository.RoomRepository;
 import com.gulfshore.pms.service.DiningService;
 import com.gulfshore.pms.service.FolioService;
@@ -50,6 +51,7 @@ class DemoDataIT {
     @Autowired HousekeepingService housekeepingService;
     @Autowired DiningService diningService;
     @Autowired StaffService staffService;
+    @Autowired GuestPortalService portalService;
 
     private final LocalDate today = LocalDate.now();
 
@@ -100,6 +102,13 @@ class DemoDataIT {
 
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         assertThat(staffService.getRoster(monday, monday.plusDays(6))).hasSize(14 * 5);
+    }
+
+    @Test
+    void ameliaCanSignInToTheBookingSite_andSeesOnlyHerOwnStays() {
+        assertThat(portalService.myReservations("amelia.hart@example.com")).extracting(ReservationResponse::status)
+                .containsExactly(ReservationStatus.CONFIRMED, ReservationStatus.CHECKED_OUT);
+        assertThat(portalService.profile("sofia.marchetti@example.com").lastName()).isEqualTo("Marchetti");
     }
 
     @Test

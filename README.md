@@ -66,7 +66,7 @@ npm test                          # unit tests (Vitest)
 
 The Docker image builds the Angular app and Spring Boot serves it from the same port as the API.
 
-Dev logins: `<role>@gulfshore.test` / `Admin123!` (admin, manager, receptionist, housekeeper, concierge, fnb_staff, spa_staff, guest).
+Dev logins: `<role>@gulfshore.test` / `Admin123!` (admin, manager, receptionist, housekeeper, concierge, fnb_staff, spa_staff, guest). The demo data adds two guests who can sign in to the booking site: `amelia.hart@example.com` and `sofia.marchetti@example.com` / `Guest123!`. Test cards: `tok_visa` approves, `tok_decline` is declined.
 
 ### Demo data
 
@@ -166,6 +166,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 16 – End-to-end tests
 - [x] Step 17 – Production Docker image
 - [x] Step 25 – Angular front end *(Gulfshore addition)*: login, dashboard, rooms, availability, guests, booking, front desk, folio, housekeeping, dining, staff roster, my shifts, and local demo data
+- [ ] Step 26 – Guest booking site *(Gulfshore addition)*: API done (public room search with prices, guest sign-up, my bookings: book with a test card, list, cancel); web pages next
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention

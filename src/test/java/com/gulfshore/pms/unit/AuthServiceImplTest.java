@@ -1,6 +1,11 @@
 package com.gulfshore.pms.unit;
 
 import com.gulfshore.pms.dto.request.LoginRequest;
+import com.gulfshore.pms.dto.request.RegisterRequest;
+import com.gulfshore.pms.exception.BusinessRuleException;
+import com.gulfshore.pms.repository.GuestRepository;
+import com.gulfshore.pms.service.GuestService;
+import org.mockito.ArgumentCaptor;
 import com.gulfshore.pms.dto.response.LoginResponse;
 import com.gulfshore.pms.entity.AppUser;
 import com.gulfshore.pms.enums.Role;
@@ -19,6 +24,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -28,6 +36,8 @@ class AuthServiceImplTest {
     @Mock AppUserRepository userRepository;
     @Mock PasswordEncoder passwordEncoder;
     @Mock TokenService tokenService;
+    @Mock GuestRepository guestRepository;
+    @Mock GuestService guestService;
     @InjectMocks AuthServiceImpl authService;
 
     @Test
@@ -76,5 +86,42 @@ class AuthServiceImplTest {
         user.setEmail("manager@gulfshore.test");
         user.setPasswordHash(passwordHash);
         return user;
+    }
+
+    @Test
+    void register_createsAGuestRecordAndAGuestLogin_andSignsIn() {
+        LoginResponse token = new LoginResponse("jwt", "Bearer", 3600);
+        when(passwordEncoder.encode("Sunset2026!")).thenReturn("hash");
+        when(tokenService.issue(any())).thenReturn(token);
+
+        LoginResponse response = authService.register(new RegisterRequest(" Amelia ", "Hart", " Amelia.Hart@Example.com ", "Sunset2026!", null));
+
+        assertThat(response).isEqualTo(token);
+        ArgumentCaptor<AppUser> user = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(user.capture());
+        assertThat(user.getValue().getEmail()).isEqualTo("amelia.hart@example.com");
+        assertThat(user.getValue().getRole()).isEqualTo(Role.GUEST);
+        assertThat(user.getValue().getPasswordHash()).isEqualTo("hash");
+        verify(guestService).create(org.mockito.ArgumentMatchers.argThat(g ->
+                g.firstName().equals("Amelia") && g.email().equals("amelia.hart@example.com")));
+    }
+
+    @Test
+    void register_withAnEmailTheHotelAlreadyKnows_isRefused() {
+        when(guestRepository.existsByEmailIgnoreCase("amelia.hart@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.register(new RegisterRequest("A", "H", "amelia.hart@example.com", "Sunset2026!", null)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("ask the front desk");
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(guestService);
+    }
+
+    @Test
+    void login_ignoresCaseAndSpacesInTheEmail() {
+        when(userRepository.findByEmail("manager@gulfshore.test")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest(" Manager@Gulfshore.test ", "x")))
+                .isInstanceOf(BadCredentialsException.class);
     }
 }
