@@ -1,0 +1,71 @@
+<section class="hero">
+  <img src="/img/rooms/gvk-2.svg" alt="" />
+  <div class="pitch">
+    <h1>Your room on the Gulf</h1>
+    <p>Balconies over the water, sunsets every evening, and the beach a few steps away.</p>
+  </div>
+</section>
+
+<form class="search" (ngSubmit)="search()" novalidate aria-label="Search for a stay">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Check-in</mat-label>
+    <input matInput type="date" name="checkIn" [min]="today" [ngModel]="form().checkIn" (ngModelChange)="update('checkIn', $event)" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Check-out</mat-label>
+    <input matInput type="date" name="checkOut" [min]="form().checkIn || today" [ngModel]="form().checkOut" (ngModelChange)="update('checkOut', $event)" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="count">
+    <mat-label>Adults</mat-label>
+    <input matInput type="number" name="adults" min="1" max="10" [ngModel]="form().adults" (ngModelChange)="update('adults', +$event)" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="count">
+    <mat-label>Children</mat-label>
+    <input matInput type="number" name="children" min="0" max="10" [ngModel]="form().children" (ngModelChange)="update('children', +$event)" />
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="!!formProblem()"><mat-icon>search</mat-icon>Search</button>
+  @if (formProblem(); as p) { <p class="problem" role="alert" data-testid="form-problem">{{ p }}</p> }
+</form>
+
+<p class="summary">
+  {{ dateOf(criteria().checkIn) | date: 'EEE, MMM d' }} → {{ dateOf(criteria().checkOut) | date: 'EEE, MMM d, y' }} ·
+  {{ nights() }} {{ nights() === 1 ? 'night' : 'nights' }} ·
+  {{ criteria().adults }} {{ criteria().adults === 1 ? 'adult' : 'adults' }}@if (criteria().children) {, {{ criteria().children }} {{ criteria().children === 1 ? 'child' : 'children' }}}
+</p>
+@if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+@if (error(); as e) { <p class="problem" role="alert">{{ e }}</p> }
+
+@for (o of options(); track o.roomTypeId) {
+  <mat-card appearance="outlined" class="option" [attr.data-room-type]="o.code">
+    <app-room-gallery [code]="o.code" [name]="o.name" />
+    <div class="details">
+      <div class="title">
+        <h2>{{ o.name }}</h2>
+        @if (o.roomsLeft === 0) {
+          <span class="badge sold-out">Sold out for these dates</span>
+        } @else if (o.roomsLeft <= 3) {
+          <span class="badge low">Only {{ o.roomsLeft }} left</span>
+        }
+      </div>
+      <p class="muted"><mat-icon inline>group</mat-icon> Sleeps {{ o.maxOccupancy }}</p>
+      <p>{{ o.description }}</p>
+      <ul class="rates">
+        @for (r of o.rates; track r.ratePlan) {
+          <li [attr.data-plan]="r.ratePlan">
+            <div class="plan">
+              <strong>{{ planInfo(r.ratePlan).label }}</strong>
+              <span class="muted">{{ planInfo(r.ratePlan).description }}</span>
+            </div>
+            <div class="price">
+              <span class="nightly">{{ r.nightlyRate | currency }} <span class="muted">/ night</span></span>
+              <span class="muted total">{{ r.total | currency }} total incl. tax</span>
+            </div>
+            <a mat-flat-button routerLink="/stay/checkout" [queryParams]="bookParams(o, r.ratePlan)" [disabled]="o.roomsLeft === 0">Book</a>
+          </li>
+        }
+      </ul>
+    </div>
+  </mat-card>
+} @empty {
+  @if (!loading() && !error()) { <p class="muted">No room sleeps a party this size. For larger groups, please call the front desk.</p> }
+}

@@ -17,6 +17,7 @@ import { FrontDeskService } from '../core/api/front-desk.service';
 import { ReservationsService } from '../core/api/reservations.service';
 import { AuthService } from '../core/auth/auth.service';
 import { RESERVATION_STATUS } from '../shared/reservation-status';
+import { TEST_CARDS } from '../shared/test-cards';
 
 export const OUTLETS: { outlet: ChargeOutlet; label: string }[] = [
   { outlet: 'MINIBAR', label: 'Minibar' },
@@ -35,12 +36,6 @@ const OUTLET_LABELS: Record<ChargeOutlet, string> = {
   PENALTY: 'Penalty',
   OTHER: 'Other',
 };
-
-/** Test cards of the mock payment gateway: there is no real card processing in Gulfshore. */
-export const TEST_CARDS = [
-  { token: 'tok_visa', label: 'Test card: approves' },
-  { token: 'tok_decline', label: 'Test card: declines' },
-];
 
 /** Money in two-decimal strings, so 0.1 + 0.2 style float errors never reach the API. */
 function cents(value: number): number {

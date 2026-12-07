@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Role } from '../core/api/models';
 import { problemMessage } from '../core/api/problem';
 import { AuthService } from '../core/auth/auth.service';
@@ -16,12 +16,13 @@ import { STAFF, roleLabel } from '../core/auth/roles';
 
 const REASONS: Record<string, string> = {
   expired: 'Your session has ended. Please log in again.',
-  'staff-only': 'This app is for Gulfshore staff. Guest logins have no screens here.',
+  'staff-only': 'This app is for Gulfshore staff. Guests: book and see your trips on the booking site (link below).',
 };
 
 @Component({
   selector: 'app-login',
   imports: [
+    RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,

@@ -1,9 +1,25 @@
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard } from './core/auth/auth.guard';
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guard';
 import { rolesFor } from './core/nav';
 
 export const routes: Routes = [
   { path: 'login', title: 'Log in · Gulfshore', loadComponent: () => import('./login/login').then((m) => m.Login) },
+  {
+    // the guest-facing booking site: its own layout, no staff screens
+    path: 'stay',
+    loadComponent: () => import('./stay/stay-layout').then((m) => m.StayLayout),
+    children: [
+      { path: '', title: 'Rooms & rates · Gulfshore Resort', loadComponent: () => import('./stay/stay-search').then((m) => m.StaySearchPage) },
+      { path: 'signin', title: 'Sign in · Gulfshore Resort', loadComponent: () => import('./stay/guest-signin').then((m) => m.GuestSignIn) },
+      {
+        path: 'checkout',
+        title: 'Book your stay · Gulfshore Resort',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./stay/checkout').then((m) => m.Checkout),
+      },
+      { path: 'trips', title: 'My trips · Gulfshore Resort', canActivate: [guestGuard], loadComponent: () => import('./stay/my-trips').then((m) => m.MyTrips) },
+    ],
+  },
   {
     path: '',
     canActivate: [authGuard],

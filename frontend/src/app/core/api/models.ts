@@ -272,3 +272,42 @@ export interface InHouseGuest {
   roomNumber: string;
   guestName: string;
 }
+
+export interface RateQuote {
+  ratePlan: RatePlan;
+  refundable: boolean;
+  nightlyRate: number;
+  roomTotal: number;
+  tax: number;
+  total: number;
+}
+
+/** A room type that fits the party for the dates searched (public booking site). */
+export interface StayOption {
+  roomTypeId: number;
+  code: string;
+  name: string;
+  description: string;
+  maxOccupancy: number;
+  roomsLeft: number;
+  nights: number;
+  rates: RateQuote[];
+}
+
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  phone: string | null;
+}
+
+export interface GuestBookingRequest {
+  roomTypeId: number;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  ratePlan: RatePlan;
+  cardToken: string;
+}

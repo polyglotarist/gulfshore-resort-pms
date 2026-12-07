@@ -1,0 +1,46 @@
+@use 'app/shared/status';
+
+h2 {
+  margin: 24px 0 8px;
+  font: var(--mat-sys-title-medium);
+}
+
+.trip {
+  display: grid;
+  grid-template-columns: 140px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 10px;
+
+  img {
+    width: 140px;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.problem {
+  color: var(--mat-sys-error);
+}
+
+.cancel {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+}

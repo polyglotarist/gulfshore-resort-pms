@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { authGuard, roleGuard } from './auth.guard';
+import { authGuard, guestGuard, roleGuard } from './auth.guard';
 import { Role } from '../api/models';
 import { fakeToken } from '../../../testing/tokens';
 
@@ -36,7 +36,7 @@ describe('guards', () => {
     expect(router.serializeUrl(run(authGuard) as UrlTree)).toContain('/login');
   });
 
-  it('refuses a GUEST login: there are no guest screens', () => {
+  it('refuses a GUEST login in the staff area', () => {
     const router = setUp(fakeToken('GUEST'));
 
     expect(router.serializeUrl(run(authGuard) as UrlTree)).toBe('/login?reason=staff-only');
@@ -54,5 +54,16 @@ describe('guards', () => {
 
     expect(router.serializeUrl(run(roleGuard, { roles }) as UrlTree)).toBe('/');
     expect(run(roleGuard)).toBe(true);
+  });
+
+  it('guestGuard lets a signed-in guest into checkout and trips, and sends anyone else to the guest sign-in', () => {
+    setUp(fakeToken('GUEST', 'amelia.hart@example.com'));
+    expect(run(guestGuard)).toBe(true);
+
+    for (const token of [undefined, fakeToken('RECEPTIONIST'), fakeToken('GUEST', 'a@example.com', -1)]) {
+      TestBed.resetTestingModule();
+      const router = setUp(token);
+      expect(router.serializeUrl(run(guestGuard) as UrlTree)).toBe('/stay/signin?returnUrl=%2Fhousekeeping');
+    }
   });
 });

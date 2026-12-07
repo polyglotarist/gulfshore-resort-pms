@@ -12,7 +12,12 @@ export const RESERVATION_STATUS: Record<ReservationStatus, { label: string; css:
 
 /** 48 hours before midnight on the arrival day: the API's free-cancellation deadline. */
 export function freeCancellationUntil(reservation: Reservation): Date {
-  const deadline = parseIsoDate(reservation.checkIn)!;
+  return cancellationDeadline(reservation.checkIn);
+}
+
+/** The same deadline from an arrival date alone (before anything is booked). */
+export function cancellationDeadline(checkIn: string): Date {
+  const deadline = parseIsoDate(checkIn)!;
   deadline.setHours(deadline.getHours() - 48);
   return deadline;
 }
