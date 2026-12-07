@@ -1,5 +1,8 @@
 package com.gulfshore.pms.controller;
 
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
+import com.gulfshore.pms.dto.request.RegisterRequest;
 import com.gulfshore.pms.dto.request.LoginRequest;
 import com.gulfshore.pms.dto.response.LoginResponse;
 import com.gulfshore.pms.service.AuthService;
@@ -19,6 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Guest sign-up for the booking site; returns a token like login", security = {})
+    public LoginResponse register(@Valid @RequestBody RegisterRequest request) {
+        return authService.register(request);
+    }
 
     @PostMapping("/login")
     @Operation(summary = "Log in and receive a JWT", security = {})
