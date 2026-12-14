@@ -5,6 +5,8 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,7 +25,9 @@ const MAX_NIGHTS = 30;
 /** /stay: pick dates and party, see every room type that fits with its pictures and prices. */
 @Component({
   selector: 'app-stay-search',
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, RoomGallery],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatIconModule,
+    MatInputModule, MatProgressBarModule, RoomGallery],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './stay-search.html',
   styleUrl: './stay-search.scss',
 })
@@ -38,6 +42,8 @@ export class StaySearchPage {
   readonly children = input<string>();
 
   protected readonly today = isoDate(new Date());
+  /** The calendar greys out every day before this one. */
+  protected readonly firstNight = parseIsoDate(this.today)!;
   /** What is searched: the URL, or a week from today for three nights. */
   protected readonly criteria = computed<StaySearch>(() => {
     const checkIn = this.checkIn() ?? isoDate(addDays(new Date(), 7));
@@ -83,6 +89,29 @@ export class StaySearchPage {
     effect(() => this.form.set({ ...this.criteria() }));
   }
 
+  /** Nights chosen in the form so far, shown under the dates; null until both are picked. */
+  protected readonly formNights = computed(() => {
+    const { checkIn, checkOut } = this.form();
+    if (!checkIn || !checkOut || checkOut <= checkIn) return null;
+    return Math.round((parseIsoDate(checkOut)!.getTime() - parseIsoDate(checkIn)!.getTime()) / 86_400_000);
+  });
+
+  // the calendar's dates, the same objects until the form changes (a new Date each render would reset it)
+  protected readonly pickedIn = computed(() => this.dateOf(this.form().checkIn));
+  protected readonly pickedOut = computed(() => this.dateOf(this.form().checkOut));
+
+  /** From the calendar: a date, or null while the second click is still to come. */
+  pick(key: 'checkIn' | 'checkOut', date: Date | null): void {
+    const iso = date ? isoDate(date) : '';
+    if (key === 'checkIn' && iso === this.form().checkIn) return;
+    if (key === 'checkIn') {
+      // a new check-in starts a new range: check-out is picked next
+      this.form.update((f) => ({ ...f, checkIn: iso, checkOut: '' }));
+    } else {
+      this.update('checkOut', iso);
+    }
+  }
+
   update<K extends keyof StaySearch>(key: K, value: StaySearch[K]): void {
     this.form.update((f) => {
       const next = { ...f, [key]: value };
@@ -118,7 +147,7 @@ export class StaySearchPage {
     return { roomTypeId: option.roomTypeId, ratePlan: plan, checkIn: c.checkIn, checkOut: c.checkOut, adults: c.adults, children: c.children };
   }
 
-  dateOf(iso: string): Date {
-    return parseIsoDate(iso)!;
+  dateOf(iso: string): Date | null {
+    return iso ? parseIsoDate(iso) : null;
   }
 }
