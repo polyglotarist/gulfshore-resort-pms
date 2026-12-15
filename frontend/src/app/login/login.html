@@ -1,3 +1,4 @@
+<app-demo-banner />
 <div class="backdrop">
   <mat-card class="card" appearance="outlined">
     @if (busy()) {
@@ -40,11 +41,11 @@
         <button mat-flat-button type="submit" [disabled]="busy()">Log in</button>
       </form>
 
-      @if (demoRoles.length) {
+      @if (demoRoles().length) {
         <section class="demo" aria-label="Demo logins">
-          <h2>Demo logins</h2>
+          <h2>Demo logins: tap a role to sign in</h2>
           <mat-chip-set>
-            @for (role of demoRoles; track role) {
+            @for (role of demoRoles(); track role) {
               <mat-chip (click)="useDemo(role)" [disabled]="busy()">{{ roleLabel(role) }}</mat-chip>
             }
           </mat-chip-set>

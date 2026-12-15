@@ -3,12 +3,14 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../core/auth/auth.service';
+import { DemoBanner } from '../shared/demo-banner';
 
 /** The booking site's frame: its own header, no staff navigation. */
 @Component({
   selector: 'app-stay-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule],
+  imports: [DemoBanner, RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule],
   template: `
+    <app-demo-banner />
     <header class="top">
       <a class="brand" routerLink="/stay"><mat-icon>beach_access</mat-icon> Gulfshore Resort</a>
       <nav>

@@ -12,10 +12,12 @@ import { map } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { roleLabel } from '../core/auth/roles';
 import { NAV_ITEMS } from '../core/nav';
+import { DemoBanner } from '../shared/demo-banner';
 
 @Component({
   selector: 'app-shell',
   imports: [
+    DemoBanner,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
