@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, isDevMode, signal } from '@angular/core';
+import { Component, computed, inject, isDevMode, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,6 +13,8 @@ import { Role } from '../core/api/models';
 import { problemMessage } from '../core/api/problem';
 import { AuthService } from '../core/auth/auth.service';
 import { STAFF, roleLabel } from '../core/auth/roles';
+import { DemoInfoService } from '../core/demo-info';
+import { DemoBanner } from '../shared/demo-banner';
 
 const REASONS: Record<string, string> = {
   expired: 'Your session has ended. Please log in again.',
@@ -22,6 +24,7 @@ const REASONS: Record<string, string> = {
 @Component({
   selector: 'app-login',
   imports: [
+    DemoBanner,
     RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
@@ -48,9 +51,11 @@ export class Login {
   protected readonly error = signal<string | null>(REASONS[this.route.snapshot.queryParamMap.get('reason') ?? ''] ?? null);
   protected readonly hidePassword = signal(true);
 
-  /** One-click logins for the dev data seeder's accounts; only offered when running locally. */
-  protected readonly demoRoles: readonly Role[] =
-    isDevMode() || location.hostname === 'localhost' ? STAFF : [];
+  private readonly demo = inject(DemoInfoService);
+
+  /** One-click logins for the dev data seeder's accounts; only offered locally and on the public demo. */
+  protected readonly demoRoles = computed<readonly Role[]>(() =>
+    isDevMode() || location.hostname === 'localhost' || this.demo.isDemo() ? STAFF : []);
   protected readonly roleLabel = roleLabel;
 
   useDemo(role: Role): void {

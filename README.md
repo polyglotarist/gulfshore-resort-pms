@@ -83,13 +83,13 @@ On an empty database the `local` profile also fills in a believable week, so eve
 | Staff | 7 more employees and this week's roster, with a night auditor on 23:00–07:00 |
 
 It is made through the real services, not SQL, so it follows the same rules as the app. To replay the past days, the seeder moves a dev-only clock back (`config/demo/DemoClock`), then returns it to the real time.
-- **When it runs:** only when the database has no guests, and never in tests or `prod`.
+- **When it runs:** in `local` and `demo`, only when the database has no guests; never in tests or `prod`.
 - **Starting without it:** set `APP_DEMO_DATA=false`.
 - **Getting it into a database you've already used:** the seeder won't touch one that has guests, so start from an empty database. `docker compose down -v` gives you one, but it deletes all your local data.
 
 ## Production profile
 
-`prod` reads every setting from environment variables, writes JSON log lines and turns Swagger off unless `SWAGGER_ENABLED=true`. Dev users are only seeded in `local`.
+`prod` reads every setting from environment variables, writes JSON log lines and turns Swagger off unless `SWAGGER_ENABLED=true`. Dev users are only seeded in `local` and `demo`.
 
 ```bash
 SPRING_PROFILES_ACTIVE=prod DB_HOST=localhost DB_PORT=5434 DB_NAME=gulfshore DB_USERNAME=gulfshore \
@@ -98,6 +98,29 @@ DB_PASSWORD=<your password> APP_JWT_SECRET=$(openssl rand -base64 32) SWAGGER_EN
 ```
 
 Health probes for a load balancer: `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` (public).
+
+## Public demo (Render + Neon)
+
+A free link to share: the whole app (API + Angular, one Docker image) on [Render](https://render.com)'s free plan, with the database on [Neon](https://neon.tech)'s free Postgres.
+
+The `demo` profile makes a public link safe to share:
+
+| Guardrail | How |
+|---|---|
+| Made-up data only | The same week as `local`; a banner on every page says not to enter real details |
+| One-tap sign-in | Every staff role on `/login`, two guests on `/stay/signin` |
+| Daily reset | Once the data is 24 h old (`APP_DEMO_RESET_AFTER`), every table is dropped, migrated and re-seeded, so "today" at the front desk is always today. Checked at start-up and hourly, because free hosts sleep when idle |
+| No real money | The mock payment gateway only knows test cards |
+
+`GET /api/v1/public/demo-info` tells the pages whether this is the demo and when the next reset is.
+
+### Set it up (once)
+
+1. **Neon:** *New project* `gulfshore`, Postgres 16, region **AWS US East 1 (N. Virginia)**. Give it a project of its own: the daily reset drops every table in its database. *Connect* shows `postgresql://neondb_owner:<password>@ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`. Use the host **without** `-pooler`, because the reset needs a direct connection.
+2. **Render:** *New* → *Blueprint* → pick this repo. Render reads `render.yaml` and asks for `DB_HOST`, `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD`. *Apply*.
+3. When the build finishes, Render shows the link. Staff sign in at `/login`; guests book at `/stay`.
+
+Every merge to `main` redeploys. On the free plan the app sleeps after 15 minutes without visitors, and the next visit waits about a minute while it wakes.
 
 ## Logging
 
@@ -170,6 +193,8 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 17 – Production Docker image
 - [x] Step 25 – Angular front end *(Gulfshore addition)*: login, dashboard, rooms, availability, guests, booking, front desk, folio, housekeeping, dining, staff roster, my shifts, and local demo data
 - [x] Step 26 – Guest booking site *(Gulfshore addition)*: `/stay` room search with pictures and prices, guest sign-in and sign-up, checkout with a test card, my trips with cancel
+- [x] Step 27 – Food flow *(Gulfshore addition)*: guests order room service, the kitchen delivers and takes payment or charges the room, printable receipts and bill; date range calendar on the booking site
+- [x] Step 28 – Free public demo *(Gulfshore addition)*: `demo` profile with a daily reset, one-tap sign-in, Render Blueprint with a Neon database
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention

@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { GuestSignIn } from './guest-signin';
 import { AuthService } from '../core/auth/auth.service';
+import { DemoInfoService } from '../core/demo-info';
 import { fakeToken } from '../../testing/tokens';
 
 describe('GuestSignIn', () => {
@@ -68,6 +69,20 @@ describe('GuestSignIn', () => {
     expect(TestBed.inject(AuthService).user()).toBeNull();
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('staff login');
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('offers the made-up guests on the public demo only', async () => {
+    const fixture = await render();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.demo')).toBeNull();
+
+    TestBed.inject(DemoInfoService).info.set({ demo: true, nextResetAt: null });
+    await fixture.whenStable();
+    (el.querySelector('.demo button') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/v1/auth/login');
+    expect(req.request.body).toEqual({ email: 'sofia.marchetti@example.com', password: 'Guest123!' });
+    req.flush({ accessToken: fakeToken('GUEST', 'sofia.marchetti@example.com'), tokenType: 'Bearer', expiresInSeconds: 3600 });
+    expect(navigate).toHaveBeenCalledWith('/stay/trips');
   });
 
   it('explains a refused sign-up and a wrong password', async () => {

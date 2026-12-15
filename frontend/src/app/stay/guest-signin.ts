@@ -10,6 +10,14 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
 import { problemMessage } from '../core/api/problem';
 import { AuthService, CurrentUser } from '../core/auth/auth.service';
+import { DemoInfoService } from '../core/demo-info';
+
+/** Made-up guests with a login (DemoDataSeeder). */
+const DEMO_GUESTS = [
+  { email: 'sofia.marchetti@example.com', label: 'Sofia: staying now, can order room service' },
+  { email: 'amelia.hart@example.com', label: 'Amelia: past stay and one coming up' },
+];
+const DEMO_GUEST_PASSWORD = 'Guest123!';
 
 /** /stay/signin: guests sign in or create an account, then go back to what they were doing. */
 @Component({
@@ -67,6 +75,14 @@ import { AuthService, CurrentUser } from '../core/auth/auth.service';
         </mat-tab>
       </mat-tab-group>
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+      @if (demo.isDemo()) {
+        <section class="demo" aria-label="Demo guests">
+          <span class="muted">Try it as a made-up guest:</span>
+          @for (g of demoGuests; track g.email) {
+            <button mat-stroked-button type="button" (click)="useDemo(g.email)" [disabled]="busy()">{{ g.label }}</button>
+          }
+        </section>
+      }
       <p class="muted">Work here? <a routerLink="/login">Staff sign-in</a></p>
     </mat-card>
   `,
@@ -75,6 +91,7 @@ import { AuthService, CurrentUser } from '../core/auth/auth.service';
     h1 { margin: 0 0 8px; font: var(--mat-sys-headline-small); }
     .form { display: flex; flex-direction: column; gap: 4px; padding-top: 16px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .demo { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
     .error { color: var(--mat-sys-error); }
     .note, .muted { color: var(--mat-sys-on-surface-variant); }
   `,
@@ -83,6 +100,10 @@ export class GuestSignIn {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
+
+  /** Loaded by the banner in the page's frame. */
+  protected readonly demo = inject(DemoInfoService);
+  protected readonly demoGuests = DEMO_GUESTS;
 
   readonly returnUrl = input<string>();
   readonly reason = input<string>();
@@ -102,6 +123,11 @@ export class GuestSignIn {
     phone: [''],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
   });
+
+  useDemo(email: string): void {
+    this.signIn.setValue({ email, password: DEMO_GUEST_PASSWORD });
+    this.submitSignIn();
+  }
 
   submitSignIn(): void {
     if (this.signIn.invalid) {

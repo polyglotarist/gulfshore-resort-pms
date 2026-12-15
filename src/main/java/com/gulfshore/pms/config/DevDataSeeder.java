@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@Profile("local")
+@Profile({"local", "demo"})
 @Order(1) // before DemoDataSeeder, which needs these logins' employee records
 @RequiredArgsConstructor
 public class DevDataSeeder implements CommandLineRunner {
