@@ -101,6 +101,8 @@ Health probes for a load balancer: `/actuator/health`, `/actuator/health/livenes
 
 ## Public demo (Render + Neon)
 
+**Live:** [booking site](https://gulfshore-demo.onrender.com/stay) · [staff app](https://gulfshore-demo.onrender.com/login) (the first visit can take about a minute while it wakes up)
+
 A free link to share: the whole app (API + Angular, one Docker image) on [Render](https://render.com)'s free plan, with the database on [Neon](https://neon.tech)'s free Postgres.
 
 The `demo` profile makes a public link safe to share:
