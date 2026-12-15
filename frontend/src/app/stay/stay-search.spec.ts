@@ -1,3 +1,5 @@
+import { MatDateRangeInputHarness } from '@angular/material/datepicker/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -84,5 +86,40 @@ describe('StaySearchPage', () => {
     expect(req.request.params.get('checkOut')).toBe(isoDate(addDays(new Date(), 10)));
     expect(req.request.params.get('adults')).toBe('2');
     req.flush([]);
+  });
+
+  it('dates come from one calendar: check-in, then check-out, with the nights counted', async () => {
+    const fixture = await render();
+    http.expectOne((r) => r.url === '/api/v1/public/stays').flush([]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const range = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatDateRangeInputHarness);
+    const el: HTMLElement = fixture.nativeElement;
+    const typed = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+
+    expect(el.querySelector('[data-testid=form-nights]')!.textContent).toContain('3 nights');
+
+    // a new check-in starts over: check-out is asked for again
+    await (await range.getStartInput()).setValue(typed(addDays(new Date(), 30)));
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid=form-nights]')).toBeNull();
+    expect(el.querySelector('[data-testid=form-problem]')!.textContent).toContain('Choose your dates');
+
+    await (await range.getEndInput()).setValue(typed(addDays(new Date(), 31)));
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid=form-nights]')!.textContent).toContain('1 night');
+    expect(el.querySelector('[data-testid=form-nights]')!.textContent).not.toContain('nights');
+
+    (fixture.componentInstance as unknown as { search: () => void }).search();
+    expect(navigate).toHaveBeenCalledWith(['/stay'], {
+      queryParams: { checkIn: isoDate(addDays(new Date(), 30)), checkOut: isoDate(addDays(new Date(), 31)), adults: 3, children: 1 },
+    });
+  });
+
+  it('the calendar greys out days before today', async () => {
+    const fixture = await render();
+    http.expectOne((r) => r.url === '/api/v1/public/stays').flush([]);
+    const range = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatDateRangeInputHarness);
+
+    expect(await (await range.getStartInput()).getMin()).toBe(isoDate(new Date()));
   });
 });
