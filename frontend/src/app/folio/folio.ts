@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -11,11 +12,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { ChargeOutlet, Folio, PaymentMethod, Reservation } from '../core/api/models';
+import { ChargeOutlet, Folio, PaymentMethod, ReceiptChannel, Reservation } from '../core/api/models';
 import { FoliosService } from '../core/api/folios.service';
 import { FrontDeskService } from '../core/api/front-desk.service';
 import { ReservationsService } from '../core/api/reservations.service';
 import { AuthService } from '../core/auth/auth.service';
+import { SendReceiptData, SendReceiptDialog } from '../receipts/send-receipt-dialog';
 import { RESERVATION_STATUS } from '../shared/reservation-status';
 import { TEST_CARDS } from '../shared/test-cards';
 
@@ -67,6 +69,7 @@ export class FolioPage {
   private readonly reservations = inject(ReservationsService);
   private readonly frontDesk = inject(FrontDeskService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
 
@@ -182,6 +185,14 @@ export class FolioPage {
         this.snackBar.open(`${r.guestName} checked out · room ${r.roomNumber} sent to housekeeping`, undefined, { duration: 5000 });
       },
       error: () => this.working.set(false),
+    });
+  }
+
+  /** The same bill by email or text. */
+  send(channel: ReceiptChannel): void {
+    this.dialog.open<SendReceiptDialog, SendReceiptData>(SendReceiptDialog, {
+      data: { source: 'bill', id: this.folio()!.id, channel },
+      width: '480px',
     });
   }
 

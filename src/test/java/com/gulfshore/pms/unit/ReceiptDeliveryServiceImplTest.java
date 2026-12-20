@@ -1,18 +1,28 @@
 package com.gulfshore.pms.unit;
 
 import com.gulfshore.pms.dto.request.SendReceiptRequest;
+import com.gulfshore.pms.dto.response.ChargeResponse;
+import com.gulfshore.pms.dto.response.FolioResponse;
 import com.gulfshore.pms.dto.response.OrderLineResponse;
+import com.gulfshore.pms.dto.response.PaymentResponse;
 import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.ReceiptSentResponse;
+import com.gulfshore.pms.entity.Folio;
 import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.entity.Reservation;
+import com.gulfshore.pms.entity.Room;
 import com.gulfshore.pms.entity.RoomServiceOrder;
+import com.gulfshore.pms.enums.ChargeOutlet;
+import com.gulfshore.pms.enums.FolioStatus;
 import com.gulfshore.pms.enums.OrderSettlement;
+import com.gulfshore.pms.enums.PaymentMethod;
 import com.gulfshore.pms.enums.ReceiptChannel;
 import com.gulfshore.pms.exception.BusinessRuleException;
 import com.gulfshore.pms.integration.MessageGateway;
+import com.gulfshore.pms.repository.FolioRepository;
 import com.gulfshore.pms.repository.RoomServiceOrderRepository;
 import com.gulfshore.pms.service.DiningService;
+import com.gulfshore.pms.service.FolioService;
 import com.gulfshore.pms.service.impl.ReceiptDeliveryServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +36,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +57,8 @@ class ReceiptDeliveryServiceImplTest {
 
     @Mock RoomServiceOrderRepository orderRepository;
     @Mock DiningService diningService;
+    @Mock FolioRepository folioRepository;
+    @Mock FolioService folioService;
     @Mock MessageGateway gateway;
 
     private final Guest guest = new Guest();
@@ -53,7 +66,7 @@ class ReceiptDeliveryServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReceiptDeliveryServiceImpl(orderRepository, diningService, gateway,
+        service = new ReceiptDeliveryServiceImpl(orderRepository, diningService, folioRepository, folioService, gateway,
                 Clock.fixed(DELIVERED, ZoneId.of("America/New_York")));
         guest.setEmail("amelia.hart@example.com");
         guest.setPhone("+1 239 555 0142");
@@ -124,6 +137,49 @@ class ReceiptDeliveryServiceImplTest {
 
         assertRefused(new SendReceiptRequest(ReceiptChannel.SMS, null), "no mobile number");
         assertRefused(new SendReceiptRequest(ReceiptChannel.EMAIL, null), "no email address");
+    }
+
+    @Test
+    void aSettledBill_listsChargesAndPayments() {
+        stubBill(FolioStatus.SETTLED, "111.50");
+
+        ReceiptSentResponse sent = service.sendBill(5L, new SendReceiptRequest(ReceiptChannel.EMAIL, null));
+
+        verify(gateway).sendEmail("amelia.hart@example.com", "Your Gulfshore Resort final bill GSABC12345", sent.message());
+        assertThat(sent.message()).contains("Final bill GSABC12345", "Guest: Amelia Hart", "Stay: Dec 5, 2026 to Dec 7, 2026",
+                "Dec 7, 2026  Room 412, 2 nights: $100.00 + $11.50 tax\n", "Card, ref MOCK-1: $111.50\n",
+                "Of which tax: $11.50", "Balance: $0.00");
+    }
+
+    @Test
+    void anOpenBill_byText_saysWhatIsOwed() {
+        stubBill(FolioStatus.OPEN, "11.50");
+
+        ReceiptSentResponse sent = service.sendBill(5L, new SendReceiptRequest(ReceiptChannel.SMS, null));
+
+        verify(gateway).sendText("+12395550142", "Gulfshore Resort bill GSABC12345: room 412, total $111.50 incl. $11.50 tax, "
+                + "paid $11.50, balance $100.00.");
+        assertThat(sent.sentTo()).isEqualTo("••• 0142");
+    }
+
+    private void stubBill(FolioStatus status, String paid) {
+        guest.setFirstName("Amelia");
+        guest.setLastName("Hart");
+        Room room = new Room();
+        room.setNumber("412");
+        Reservation stay = new Reservation();
+        stay.setGuest(guest);
+        stay.setRoom(room);
+        stay.setCheckIn(LocalDate.of(2026, 12, 5));
+        stay.setCheckOut(LocalDate.of(2026, 12, 7));
+        Folio folio = new Folio();
+        folio.setReservation(stay);
+        when(folioRepository.findById(5L)).thenReturn(Optional.of(folio));
+        BigDecimal total = new BigDecimal("111.50");
+        BigDecimal amount = new BigDecimal(paid);
+        when(folioService.getById(5L)).thenReturn(new FolioResponse(5L, 31L, "GSABC12345", status, "USD",
+                List.of(new ChargeResponse(1L, ChargeOutlet.ROOM, "Room 412, 2 nights", new BigDecimal("100.00"), new BigDecimal("11.50"), DELIVERED)),
+                List.of(new PaymentResponse(2L, PaymentMethod.CARD, amount, "MOCK-1", DELIVERED)), total, amount, total.subtract(amount)));
     }
 
     private void assertRefused(SendReceiptRequest request, String reason) {

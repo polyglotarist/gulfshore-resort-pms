@@ -197,7 +197,7 @@ This app is built by following the step-by-step instructions of [LuxStay HMS](ht
 - [x] Step 26 – Guest booking site *(Gulfshore addition)*: `/stay` room search with pictures and prices, guest sign-in and sign-up, checkout with a test card, my trips with cancel
 - [x] Step 27 – Food flow *(Gulfshore addition)*: guests order room service, the kitchen delivers and takes payment or charges the room, printable receipts and bill; date range calendar on the booking site
 - [x] Step 28 – Free public demo *(Gulfshore addition)*: `demo` profile with a daily reset, one-tap sign-in, Render Blueprint with a Neon database
-- [x] Step 29 – Email or text a receipt *(Gulfshore addition)*: besides printing, for staff and guests; a mock gateway previews the message and sends nothing
+- [x] Step 29 – Email or text a receipt or bill *(Gulfshore addition)*: besides printing, receipts for staff and guests, the bill for the front desk; a mock gateway previews the message and sends nothing
 - [ ] Steps 18–20 – AWS infrastructure, deploy pipeline, release *(on hold)*
 
 ## Commit convention

@@ -21,6 +21,10 @@
       }
     </div>
     <span class="spacer"></span>
+    @if (canTakePayment) {
+      <button mat-button class="no-print" data-send="email" (click)="send('EMAIL')"><mat-icon>mail</mat-icon>Email</button>
+      <button mat-button class="no-print" data-send="text" (click)="send('SMS')"><mat-icon>sms</mat-icon>Text</button>
+    }
     <button mat-stroked-button class="print no-print" (click)="print()"><mat-icon>print</mat-icon>{{ open() ? 'Print bill' : 'Print final bill' }}</button>
     @if (canCheckOut()) {
       <button mat-flat-button class="check-out no-print" (click)="checkOut()" [disabled]="working()"><mat-icon>logout</mat-icon>Check out</button>

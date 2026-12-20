@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { FolioPage } from './folio';
+import { SendReceiptDialog } from '../receipts/send-receipt-dialog';
 import { Role } from '../core/api/models';
 import { folio } from '../../testing/folios';
 import { reservation } from '../../testing/reservations';
@@ -106,5 +108,18 @@ describe('FolioPage', () => {
     expect(el.textContent).toContain('Post a charge');
     expect(el.textContent).not.toContain('Take payment');
     expect(reservationCalls).toBe(0);
+  });
+
+  it('the desk can email or text the bill; F&B staff cannot', async () => {
+    const fixture = await render();
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue(undefined as never);
+    fixture.nativeElement.querySelector('[data-send=email]').click();
+    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { source: 'bill', id: 90, channel: 'EMAIL' } }));
+    fixture.nativeElement.querySelector('[data-send=text]').click();
+    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { source: 'bill', id: 90, channel: 'SMS' } }));
+
+    TestBed.resetTestingModule();
+    const outlet = await render('FNB_STAFF');
+    expect(outlet.nativeElement.querySelector('[data-send]')).toBeNull();
   });
 });

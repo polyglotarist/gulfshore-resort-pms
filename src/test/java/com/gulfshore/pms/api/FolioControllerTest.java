@@ -5,6 +5,7 @@ import com.gulfshore.pms.config.SecurityConfig;
 import com.gulfshore.pms.controller.FolioController;
 import com.gulfshore.pms.exception.PaymentDeclinedException;
 import com.gulfshore.pms.service.FolioService;
+import com.gulfshore.pms.service.ReceiptDeliveryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -36,6 +37,20 @@ class FolioControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean FolioService folioService;
+    @MockitoBean ReceiptDeliveryService receiptDeliveryService;
+
+    @Test
+    void send_isForTheDesk() throws Exception {
+        mockMvc.perform(post("/api/v1/folios/1/send").contentType(MediaType.APPLICATION_JSON).content("{\"channel\":\"EMAIL\"}"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "FNB_STAFF")
+    void send_asRestaurantStaff_returns403() throws Exception {
+        mockMvc.perform(post("/api/v1/folios/1/send").contentType(MediaType.APPLICATION_JSON).content("{\"channel\":\"EMAIL\"}"))
+            .andExpect(status().isForbidden());
+    }
 
     @Test
     void postCharge_withZeroAmount_returns400() throws Exception {

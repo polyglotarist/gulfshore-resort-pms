@@ -56,9 +56,9 @@ describe('OrderReceipt', () => {
       Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) => b.textContent!.includes(label))!;
 
     button('Email').click();
-    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { orderId: 9, guest: true, channel: 'EMAIL' } }));
+    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { source: 'my-order', id: 9, channel: 'EMAIL' } }));
     button('Text').click();
-    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { orderId: 9, guest: true, channel: 'SMS' } }));
+    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { source: 'my-order', id: 9, channel: 'SMS' } }));
   });
 
   it("someone else's receipt is simply not found", async () => {

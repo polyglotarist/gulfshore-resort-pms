@@ -29,7 +29,7 @@ describe('SendReceiptDialog', () => {
   afterEach(() => http.verify());
 
   it('staff email it to the address on the profile by leaving the field blank; a simulated send says so', async () => {
-    const { fixture, el, loader } = await render({ orderId: 9, guest: false, channel: 'EMAIL' });
+    const { fixture, el, loader } = await render({ source: 'order', id: 9, channel: 'EMAIL' });
     expect(el.textContent).toContain("email on the guest's profile");
 
     await (await loader.getHarness(MatButtonHarness.with({ text: 'Send' }))).click();
@@ -44,7 +44,7 @@ describe('SendReceiptDialog', () => {
   });
 
   it('a guest texts their own; a refused number keeps the dialog open to try again', async () => {
-    const { fixture, el, loader } = await render({ orderId: 9, guest: true, channel: 'SMS' });
+    const { fixture, el, loader } = await render({ source: 'my-order', id: 9, channel: 'SMS' });
     const input = await loader.getHarness(MatInputHarness);
     const send = await loader.getHarness(MatButtonHarness.with({ text: 'Send' }));
 
@@ -64,5 +64,15 @@ describe('SendReceiptDialog', () => {
 
     expect(el.querySelector('[data-sent]')!.textContent).toContain('Sent to ••• 0142');
     expect(el.textContent).not.toContain('nothing was really sent');
+  });
+
+  it('the front desk emails a bill', async () => {
+    const { el, loader } = await render({ source: 'bill', id: 90, channel: 'EMAIL' });
+    expect(el.querySelector('h2')!.textContent).toContain('Email bill');
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Send' }))).click();
+    const req = http.expectOne('/api/v1/folios/90/send');
+    expect(req.request.body).toEqual({ channel: 'EMAIL', to: null });
+    req.flush({ channel: 'EMAIL', sentTo: 'a•••@example.com', message: 'Bill', simulated: true });
   });
 });

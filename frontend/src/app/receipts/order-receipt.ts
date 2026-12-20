@@ -134,7 +134,7 @@ export class OrderReceipt {
 
   send(channel: ReceiptChannel): void {
     this.dialog.open<SendReceiptDialog, SendReceiptData>(SendReceiptDialog, {
-      data: { orderId: Number(this.id()), guest: this.guest(), channel },
+      data: { source: this.guest() ? 'my-order' : 'order', id: Number(this.id()), channel },
       width: '480px',
     });
   }

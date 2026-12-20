@@ -1,16 +1,24 @@
 package com.gulfshore.pms.service.impl;
 
 import com.gulfshore.pms.dto.request.SendReceiptRequest;
+import com.gulfshore.pms.dto.response.ChargeResponse;
+import com.gulfshore.pms.dto.response.FolioResponse;
 import com.gulfshore.pms.dto.response.OrderLineResponse;
+import com.gulfshore.pms.dto.response.PaymentResponse;
 import com.gulfshore.pms.dto.response.ReceiptResponse;
 import com.gulfshore.pms.dto.response.ReceiptSentResponse;
 import com.gulfshore.pms.entity.Guest;
+import com.gulfshore.pms.entity.Reservation;
+import com.gulfshore.pms.enums.FolioStatus;
+import com.gulfshore.pms.enums.PaymentMethod;
 import com.gulfshore.pms.enums.ReceiptChannel;
 import com.gulfshore.pms.exception.BusinessRuleException;
 import com.gulfshore.pms.exception.ResourceNotFoundException;
 import com.gulfshore.pms.integration.MessageGateway;
+import com.gulfshore.pms.repository.FolioRepository;
 import com.gulfshore.pms.repository.RoomServiceOrderRepository;
 import com.gulfshore.pms.service.DiningService;
+import com.gulfshore.pms.service.FolioService;
 import com.gulfshore.pms.service.ReceiptDeliveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,9 +42,12 @@ public class ReceiptDeliveryServiceImpl implements ReceiptDeliveryService {
     private static final Pattern EMAIL = Pattern.compile("[^\\s@,;<>\"]+@[^\\s@,;<>\"]+\\.[^\\s@,;<>\".]+");
     private static final Pattern INTERNATIONAL_NUMBER = Pattern.compile("\\+[1-9]\\d{7,14}");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MMM d, yyyy, h:mm a", Locale.US);
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
 
     private final RoomServiceOrderRepository orderRepository;
     private final DiningService diningService;
+    private final FolioRepository folioRepository;
+    private final FolioService folioService;
     private final MessageGateway messageGateway;
     private final Clock clock;
 
@@ -47,15 +58,29 @@ public class ReceiptDeliveryServiceImpl implements ReceiptDeliveryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order", orderId))
                 .getReservation().getGuest();
 
+        return deliver(request, guest, "receipt " + receipt.receiptNumber(), emailBody(receipt), textBody(receipt));
+    }
+
+    @Override
+    public ReceiptSentResponse sendBill(Long folioId, SendReceiptRequest request) {
+        FolioResponse bill = folioService.getById(folioId);
+        Reservation stay = folioRepository.findById(folioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Folio", folioId))
+                .getReservation();
+        return deliver(request, stay.getGuest(), billTitle(bill).toLowerCase(Locale.US) + " " + bill.confirmationCode(),
+                billEmailBody(bill, stay), billTextBody(bill, stay));
+    }
+
+    private ReceiptSentResponse deliver(SendReceiptRequest request, Guest guest, String what, String longBody, String shortBody) {
         boolean email = request.channel() == ReceiptChannel.EMAIL;
         String to = email ? emailAddress(request.to(), guest) : mobileNumber(request.to(), guest);
-        String message = email ? emailBody(receipt) : textBody(receipt);
+        String message = email ? longBody : shortBody;
         if (email) {
-            messageGateway.sendEmail(to, "Your Gulfshore Resort receipt " + receipt.receiptNumber(), message);
+            messageGateway.sendEmail(to, "Your Gulfshore Resort " + what, message);
         } else {
             messageGateway.sendText(to, message);
         }
-        log.info("Receipt {} sent by {}", receipt.receiptNumber(), request.channel());
+        log.info("Guest {} sent by {}", what, request.channel());
         return new ReceiptSentResponse(request.channel(), email ? maskEmail(to) : maskNumber(to), message,
                 messageGateway.simulated());
     }
@@ -105,7 +130,7 @@ public class ReceiptDeliveryServiceImpl implements ReceiptDeliveryService {
                 """.formatted(r.receiptNumber(), r.guestName(), r.roomNumber(), r.confirmationCode(),
                 WHEN.format(r.deliveredAt().atZone(clock.getZone()))));
         for (OrderLineResponse line : r.lines()) {
-            body.append("%d x %s: %s\n".formatted(line.quantity(), line.menuItemName(), money(line.lineTotal(), r)));
+            body.append("%d x %s: %s\n".formatted(line.quantity(), line.menuItemName(), money(line.lineTotal(), r.currency())));
         }
         return body.append("""
 
@@ -115,12 +140,12 @@ public class ReceiptDeliveryServiceImpl implements ReceiptDeliveryService {
                 %s
 
                 Thank you for staying with us.
-                """.formatted(money(r.subtotal(), r), money(r.tax(), r), money(r.total(), r), settlement(r))).toString();
+                """.formatted(money(r.subtotal(), r.currency()), money(r.tax(), r.currency()), money(r.total(), r.currency()), settlement(r))).toString();
     }
 
     private static String textBody(ReceiptResponse r) {
         return "Gulfshore Resort receipt %s: room service, room %s, total %s incl. %s tax. %s".formatted(
-                r.receiptNumber(), r.roomNumber(), money(r.total(), r), money(r.tax(), r), settlement(r));
+                r.receiptNumber(), r.roomNumber(), money(r.total(), r.currency()), money(r.tax(), r.currency()), settlement(r));
     }
 
     private static String settlement(ReceiptResponse r) {
@@ -132,9 +157,60 @@ public class ReceiptDeliveryServiceImpl implements ReceiptDeliveryService {
         return r.paymentRef() == null ? paid : paid + " Ref " + r.paymentRef() + ".";
     }
 
-    private static String money(BigDecimal amount, ReceiptResponse r) {
+    private static String billTitle(FolioResponse bill) {
+        return bill.status() == FolioStatus.SETTLED ? "Final bill" : "Bill";
+    }
+
+    private String billEmailBody(FolioResponse bill, Reservation stay) {
+        StringBuilder body = new StringBuilder("""
+                Gulfshore Resort
+                %s %s
+
+                Guest: %s %s
+                Room: %s
+                Stay: %s to %s
+
+                Charges
+                """.formatted(billTitle(bill), bill.confirmationCode(), stay.getGuest().getFirstName(), stay.getGuest().getLastName(),
+                stay.getRoom().getNumber(), DAY.format(stay.getCheckIn()), DAY.format(stay.getCheckOut())));
+        for (ChargeResponse charge : bill.charges()) {
+            body.append("%s  %s: %s + %s tax\n".formatted(DAY.format(charge.postedAt().atZone(clock.getZone())), charge.description(),
+                    money(charge.amount(), bill.currency()), money(charge.taxAmount(), bill.currency())));
+        }
+        if (!bill.payments().isEmpty()) {
+            body.append("\nPayments\n");
+        }
+        for (PaymentResponse payment : bill.payments()) {
+            body.append("%s  %s, ref %s: %s\n".formatted(DAY.format(payment.paidAt().atZone(clock.getZone())),
+                    payment.method() == PaymentMethod.CARD ? "Card" : "Cash", payment.transactionRef(),
+                    money(payment.amount(), bill.currency())));
+        }
+        return body.append("""
+
+                Total charges: %s
+                Of which tax: %s
+                Paid: %s
+                Balance: %s
+
+                Thank you for staying with us.
+                """.formatted(money(bill.totalCharges(), bill.currency()), money(taxOn(bill), bill.currency()),
+                money(bill.totalPaid(), bill.currency()), money(bill.balance(), bill.currency()))).toString();
+    }
+
+    private static String billTextBody(FolioResponse bill, Reservation stay) {
+        return "Gulfshore Resort %s %s: room %s, total %s incl. %s tax, paid %s, balance %s.".formatted(
+                billTitle(bill).toLowerCase(Locale.US), bill.confirmationCode(), stay.getRoom().getNumber(),
+                money(bill.totalCharges(), bill.currency()), money(taxOn(bill), bill.currency()),
+                money(bill.totalPaid(), bill.currency()), money(bill.balance(), bill.currency()));
+    }
+
+    private static BigDecimal taxOn(FolioResponse bill) {
+        return bill.charges().stream().map(ChargeResponse::taxAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static String money(BigDecimal amount, String currency) {
         NumberFormat format = NumberFormat.getCurrencyInstance(Locale.US);
-        format.setCurrency(Currency.getInstance(r.currency()));
+        format.setCurrency(Currency.getInstance(currency));
         return format.format(amount);
     }
 

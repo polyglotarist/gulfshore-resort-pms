@@ -116,6 +116,10 @@ class FoodFlowIT {
         send(post("/api/v1/dining/orders/" + orderId + "/receipt/send"), kitchen, "{\"channel\":\"SMS\",\"to\":\"(239) 555-0142\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sentTo").value("••• 0142"));
+        int folioId = JsonPath.read(folio, "$.id");
+        send(post("/api/v1/folios/" + folioId + "/send"), desk, "{\"channel\":\"EMAIL\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value(containsString("Room service order #" + orderId + ": $28.00 + $3.22 tax")));
         send(post("/api/v1/me/orders/" + orderId + "/receipt/send"), register("Noah"), "{\"channel\":\"EMAIL\"}")
                 .andExpect(status().isNotFound());
     }
