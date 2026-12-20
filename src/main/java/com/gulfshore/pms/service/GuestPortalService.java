@@ -2,9 +2,11 @@ package com.gulfshore.pms.service;
 
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
 import com.gulfshore.pms.dto.request.GuestOrderRequest;
+import com.gulfshore.pms.dto.request.SendReceiptRequest;
 import com.gulfshore.pms.dto.response.GuestResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.ReceiptResponse;
+import com.gulfshore.pms.dto.response.ReceiptSentResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 
 import java.util.List;
@@ -30,4 +32,7 @@ public interface GuestPortalService {
 
     /** The receipt of one of their own delivered orders. */
     ReceiptResponse receipt(String email, Long orderId);
+
+    /** Emails or texts the receipt of one of their own delivered orders. */
+    ReceiptSentResponse sendReceipt(String email, Long orderId, SendReceiptRequest request);
 }

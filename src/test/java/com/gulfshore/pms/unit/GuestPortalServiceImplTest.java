@@ -49,6 +49,7 @@ class GuestPortalServiceImplTest {
     @Mock ReservationService reservationService;
     @Mock PaymentGateway paymentGateway;
     @Mock DiningService diningService;
+    @Mock com.gulfshore.pms.service.ReceiptDeliveryService receiptDeliveryService;
     @InjectMocks GuestPortalServiceImpl portal;
 
     @Test
@@ -142,6 +143,18 @@ class GuestPortalServiceImplTest {
         portal.receipt(EMAIL, 40L);
         verify(diningService).receipt(40L);
         verify(diningService, never()).receipt(41L);
+    }
+
+    @Test
+    void sendReceipt_onlyForOnesOwnOrder() {
+        when(guestRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(guest(7L)));
+        when(diningService.ordersForGuest(7L)).thenReturn(List.of(order(40L)));
+        var request = new com.gulfshore.pms.dto.request.SendReceiptRequest(com.gulfshore.pms.enums.ReceiptChannel.EMAIL, null);
+
+        assertThatThrownBy(() -> portal.sendReceipt(EMAIL, 41L, request)).hasMessage("Order 41 not found");
+        verifyNoInteractions(receiptDeliveryService);
+        portal.sendReceipt(EMAIL, 40L, request);
+        verify(receiptDeliveryService).send(40L, request);
     }
 
     private static OrderResponse order(Long id) {

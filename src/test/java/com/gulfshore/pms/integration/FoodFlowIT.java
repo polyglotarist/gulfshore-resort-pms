@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -103,6 +104,20 @@ class FoodFlowIT {
                 .andExpect(jsonPath("$.settlement").value("CARD"));
         send(get("/api/v1/dining/orders/" + orderId + "/receipt"), desk, null).andExpect(status().isOk());
         send(get("/api/v1/me/orders/" + orderId + "/receipt"), register("Noah"), null).andExpect(status().isNotFound());
+
+        // the receipt by email to the address on the profile, or by text; this guest gave no mobile number
+        send(post("/api/v1/me/orders/" + orderId + "/receipt/send"), guest, "{\"channel\":\"EMAIL\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sentTo").value("p•••@example.com"))
+                .andExpect(jsonPath("$.message").value(containsString("2 x Key Lime Pie: $28.00")))
+                .andExpect(jsonPath("$.simulated").value(true));
+        send(post("/api/v1/dining/orders/" + orderId + "/receipt/send"), kitchen, "{\"channel\":\"SMS\"}")
+                .andExpect(status().isConflict());
+        send(post("/api/v1/dining/orders/" + orderId + "/receipt/send"), kitchen, "{\"channel\":\"SMS\",\"to\":\"(239) 555-0142\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sentTo").value("••• 0142"));
+        send(post("/api/v1/me/orders/" + orderId + "/receipt/send"), register("Noah"), "{\"channel\":\"EMAIL\"}")
+                .andExpect(status().isNotFound());
     }
 
     private String register(String first) throws Exception {

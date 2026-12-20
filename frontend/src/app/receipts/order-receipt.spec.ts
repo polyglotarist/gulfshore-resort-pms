@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { OrderReceipt } from './order-receipt';
+import { SendReceiptDialog } from './send-receipt-dialog';
 import { receipt } from '../../testing/orders';
 
 describe('OrderReceipt', () => {
@@ -43,6 +45,20 @@ describe('OrderReceipt', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('[data-settlement]').textContent).toContain('payable at check-out');
+  });
+
+  it('offers to email or text it', async () => {
+    const fixture = await render(true);
+    http.expectOne('/api/v1/me/orders/9/receipt').flush(receipt());
+    await fixture.whenStable();
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue(undefined as never);
+    const button = (label: string) =>
+      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) => b.textContent!.includes(label))!;
+
+    button('Email').click();
+    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { orderId: 9, guest: true, channel: 'EMAIL' } }));
+    button('Text').click();
+    expect(open).toHaveBeenLastCalledWith(SendReceiptDialog, expect.objectContaining({ data: { orderId: 9, guest: true, channel: 'SMS' } }));
   });
 
   it("someone else's receipt is simply not found", async () => {

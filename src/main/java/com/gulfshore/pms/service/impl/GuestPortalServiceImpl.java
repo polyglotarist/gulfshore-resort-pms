@@ -4,9 +4,11 @@ import com.gulfshore.pms.dto.request.CreateReservationRequest;
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
 import com.gulfshore.pms.dto.request.GuestOrderRequest;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
+import com.gulfshore.pms.dto.request.SendReceiptRequest;
 import com.gulfshore.pms.dto.response.GuestResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.ReceiptResponse;
+import com.gulfshore.pms.dto.response.ReceiptSentResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.entity.Guest;
 import com.gulfshore.pms.enums.ReservationStatus;
@@ -19,6 +21,7 @@ import com.gulfshore.pms.mapper.GuestMapper;
 import com.gulfshore.pms.repository.GuestRepository;
 import com.gulfshore.pms.service.DiningService;
 import com.gulfshore.pms.service.GuestPortalService;
+import com.gulfshore.pms.service.ReceiptDeliveryService;
 import com.gulfshore.pms.service.ReservationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +44,7 @@ public class GuestPortalServiceImpl implements GuestPortalService {
     private final ReservationService reservationService;
     private final PaymentGateway paymentGateway;
     private final DiningService diningService;
+    private final ReceiptDeliveryService receiptDeliveryService;
 
     @Override
     public GuestResponse profile(String email) {
@@ -107,10 +111,20 @@ public class GuestPortalServiceImpl implements GuestPortalService {
 
     @Override
     public ReceiptResponse receipt(String email, Long orderId) {
+        requireOwnOrder(email, orderId);
+        return diningService.receipt(orderId);
+    }
+
+    @Override
+    public ReceiptSentResponse sendReceipt(String email, Long orderId, SendReceiptRequest request) {
+        requireOwnOrder(email, orderId);
+        return receiptDeliveryService.send(orderId, request);
+    }
+
+    private void requireOwnOrder(String email, Long orderId) {
         if (myOrders(email).stream().noneMatch(o -> o.id().equals(orderId))) {
             throw new ResourceNotFoundException("Order", orderId);
         }
-        return diningService.receipt(orderId);
     }
 
     private Guest guestFor(String email) {

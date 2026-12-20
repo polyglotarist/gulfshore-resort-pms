@@ -2,17 +2,19 @@ import { CurrencyPipe, DatePipe, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Observable } from 'rxjs';
 import { DiningService } from '../core/api/dining.service';
-import { Receipt } from '../core/api/models';
+import { Receipt, ReceiptChannel } from '../core/api/models';
 import { problemMessage } from '../core/api/problem';
 import { StayService } from '../core/api/stay.service';
 import { SETTLEMENT_LABELS } from '../dining/dining-logic';
+import { SendReceiptData, SendReceiptDialog } from './send-receipt-dialog';
 
 /**
- * A room service receipt, laid out to print: /receipts/orders/:id for staff, /stay/receipts/:id for the guest
+ * A room service receipt, to print, email or text: /receipts/orders/:id for staff, /stay/receipts/:id for the guest
  * (route data guest: true, so it's fetched from the guest's own endpoint and only their orders can be seen).
  */
 @Component({
@@ -22,7 +24,11 @@ import { SETTLEMENT_LABELS } from '../dining/dining-logic';
     <div class="tools no-print">
       <button mat-button (click)="back()"><mat-icon>arrow_back</mat-icon>Back</button>
       <span class="spacer"></span>
-      @if (receipt()) { <button mat-flat-button (click)="print()"><mat-icon>print</mat-icon>Print</button> }
+      @if (receipt()) {
+        <button mat-button (click)="send('EMAIL')"><mat-icon>mail</mat-icon>Email</button>
+        <button mat-button (click)="send('SMS')"><mat-icon>sms</mat-icon>Text</button>
+        <button mat-flat-button (click)="print()"><mat-icon>print</mat-icon>Print</button>
+      }
     </div>
 
     @if (error(); as e) {
@@ -72,7 +78,7 @@ import { SETTLEMENT_LABELS } from '../dining/dining-logic';
   `,
   styles: `
     :host { display: block; }
-    .tools { display: flex; align-items: center; max-width: 520px; margin: 0 auto 12px; }
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 520px; margin: 0 auto 12px; }
     .spacer { flex: 1; }
     .receipt { max-width: 520px; margin: 0 auto; padding: 32px; background: white; color: #1b1b1b;
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
@@ -99,6 +105,7 @@ export class OrderReceipt {
   private readonly dining = inject(DiningService);
   private readonly stay = inject(StayService);
   private readonly location = inject(Location);
+  private readonly dialog = inject(MatDialog);
 
   /** From the route. */
   readonly id = input.required<string>();
@@ -123,6 +130,13 @@ export class OrderReceipt {
 
   back(): void {
     this.location.back();
+  }
+
+  send(channel: ReceiptChannel): void {
+    this.dialog.open<SendReceiptDialog, SendReceiptData>(SendReceiptDialog, {
+      data: { orderId: Number(this.id()), guest: this.guest(), channel },
+      width: '480px',
+    });
   }
 
   print(): void {

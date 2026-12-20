@@ -283,6 +283,16 @@ export interface Receipt {
   paymentRef: string | null;
 }
 
+export type ReceiptChannel = 'EMAIL' | 'SMS';
+
+/** A receipt that was emailed or texted. Simulated: nothing really went out, the message is a preview. */
+export interface ReceiptSent {
+  channel: ReceiptChannel;
+  sentTo: string;
+  message: string;
+  simulated: boolean;
+}
+
 export interface TableBooking {
   id: number;
   guestName: string;
