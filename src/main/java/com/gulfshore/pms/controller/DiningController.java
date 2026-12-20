@@ -2,14 +2,17 @@ package com.gulfshore.pms.controller;
 
 import com.gulfshore.pms.dto.request.DeliverRequest;
 import com.gulfshore.pms.dto.request.PlaceOrderRequest;
+import com.gulfshore.pms.dto.request.SendReceiptRequest;
 import com.gulfshore.pms.dto.request.TableReservationRequest;
 import com.gulfshore.pms.dto.request.UpdateOrderStatusRequest;
 import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import com.gulfshore.pms.dto.response.MenuItemResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.ReceiptResponse;
+import com.gulfshore.pms.dto.response.ReceiptSentResponse;
 import com.gulfshore.pms.dto.response.TableReservationResponse;
 import com.gulfshore.pms.service.DiningService;
+import com.gulfshore.pms.service.ReceiptDeliveryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +32,7 @@ import java.util.List;
 public class DiningController {
 
     private final DiningService diningService;
+    private final ReceiptDeliveryService receiptDeliveryService;
 
     @GetMapping("/menu")
     @Operation(summary = "Available menu items")
@@ -77,6 +81,13 @@ public class DiningController {
     @Operation(summary = "Receipt of a delivered order")
     public ReceiptResponse receipt(@PathVariable Long id) {
         return diningService.receipt(id);
+    }
+
+    @PostMapping("/orders/{id}/receipt/send")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RECEPTIONIST','FNB_STAFF')")
+    @Operation(summary = "Email or text the receipt, to the guest's own address unless another is given")
+    public ReceiptSentResponse sendReceipt(@PathVariable Long id, @Valid @RequestBody SendReceiptRequest request) {
+        return receiptDeliveryService.send(id, request);
     }
 
     @PostMapping("/tables")

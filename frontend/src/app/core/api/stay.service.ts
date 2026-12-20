@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SILENT } from './http-context';
-import { Guest, GuestBookingRequest, MenuItem, Receipt, Reservation, RoomServiceOrder, RoomType, StayOption } from './models';
+import { Guest, GuestBookingRequest, MenuItem, Receipt, ReceiptChannel, ReceiptSent, Reservation, RoomServiceOrder, RoomType, StayOption } from './models';
 
 export interface StaySearch {
   checkIn: string;
@@ -68,5 +68,11 @@ export class StayService {
 
   receipt(orderId: number): Observable<Receipt> {
     return this.http.get<Receipt>(`/api/v1/me/orders/${orderId}/receipt`);
+  }
+
+  /** Emails or texts the receipt; without an address it goes to the one on the guest's profile. The dialog shows errors. */
+  sendReceipt(orderId: number, channel: ReceiptChannel, to: string | null): Observable<ReceiptSent> {
+    return this.http.post<ReceiptSent>(`/api/v1/me/orders/${orderId}/receipt/send`, { channel, to },
+      { context: new HttpContext().set(SILENT, true) });
   }
 }

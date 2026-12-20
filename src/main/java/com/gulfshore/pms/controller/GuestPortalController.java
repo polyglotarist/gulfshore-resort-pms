@@ -2,9 +2,11 @@ package com.gulfshore.pms.controller;
 
 import com.gulfshore.pms.dto.request.GuestBookingRequest;
 import com.gulfshore.pms.dto.request.GuestOrderRequest;
+import com.gulfshore.pms.dto.request.SendReceiptRequest;
 import com.gulfshore.pms.dto.response.GuestResponse;
 import com.gulfshore.pms.dto.response.OrderResponse;
 import com.gulfshore.pms.dto.response.ReceiptResponse;
+import com.gulfshore.pms.dto.response.ReceiptSentResponse;
 import com.gulfshore.pms.dto.response.ReservationResponse;
 import com.gulfshore.pms.service.GuestPortalService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -77,6 +79,13 @@ public class GuestPortalController {
     @Operation(summary = "Receipt of one of my delivered orders")
     public ReceiptResponse receipt(Authentication authentication, @PathVariable Long id) {
         return portalService.receipt(authentication.getName(), id);
+    }
+
+    @PostMapping("/orders/{id}/receipt/send")
+    @Operation(summary = "Email or text me the receipt of one of my delivered orders")
+    public ReceiptSentResponse sendReceipt(Authentication authentication, @PathVariable Long id,
+                                           @Valid @RequestBody SendReceiptRequest request) {
+        return portalService.sendReceipt(authentication.getName(), id, request);
     }
 
     @PatchMapping("/reservations/{id}/cancel")

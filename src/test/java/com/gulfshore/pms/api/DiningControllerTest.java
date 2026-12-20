@@ -4,6 +4,7 @@ import com.gulfshore.pms.config.JwtConfig;
 import com.gulfshore.pms.config.SecurityConfig;
 import com.gulfshore.pms.controller.DiningController;
 import com.gulfshore.pms.service.DiningService;
+import com.gulfshore.pms.service.ReceiptDeliveryService;
 import com.gulfshore.pms.dto.response.InHouseGuestResponse;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ class DiningControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean DiningService diningService;
+    @MockitoBean ReceiptDeliveryService receiptDeliveryService;
 
     @Test
     @WithMockUser(roles = "GUEST")
@@ -121,5 +123,18 @@ class DiningControllerTest {
     @WithMockUser(roles = "GUEST")
     void guests_getReceiptsThroughTheirOwnEndpoint_notThisOne() throws Exception {
         mockMvc.perform(get("/api/v1/dining/orders/9/receipt")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/dining/orders/9/receipt/send").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"channel\":\"EMAIL\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void outletStaff_sendReceipts_byAKnownChannel() throws Exception {
+        mockMvc.perform(post("/api/v1/dining/orders/9/receipt/send").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"channel\":\"SMS\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/dining/orders/9/receipt/send").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.channel").exists());
     }
 }

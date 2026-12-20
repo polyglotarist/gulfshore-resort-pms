@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SILENT } from './http-context';
-import { InHouseGuest, MenuItem, OrderSettlement, OrderStatus, Receipt, RoomServiceOrder, TableBooking } from './models';
+import { InHouseGuest, MenuItem, OrderSettlement, OrderStatus, Receipt, ReceiptChannel, ReceiptSent, RoomServiceOrder, TableBooking } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class DiningService {
@@ -37,6 +37,12 @@ export class DiningService {
 
   receipt(orderId: number): Observable<Receipt> {
     return this.http.get<Receipt>(`/api/v1/dining/orders/${orderId}/receipt`);
+  }
+
+  /** Emails or texts the receipt; without an address it goes to the one on the guest's profile. The dialog shows errors. */
+  sendReceipt(orderId: number, channel: ReceiptChannel, to: string | null): Observable<ReceiptSent> {
+    return this.http.post<ReceiptSent>(`/api/v1/dining/orders/${orderId}/receipt/send`, { channel, to },
+      { context: new HttpContext().set(SILENT, true) });
   }
 
   /** DELIVERED also posts the order to the guest's folio. */
